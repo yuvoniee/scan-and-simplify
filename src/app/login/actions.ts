@@ -1,62 +1,89 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db/client";
-import { dummyHash, verifyPassword } from "@/lib/auth/password";
-import { createSession, destroySession, readSession } from "@/lib/auth/session";
+import { supabaseServer } from "@/lib/supabase/server";
 
-export type LoginState = { error: string | null };
-
-// Simple in-memory brute-force protection (per email, per server process).
-const attempts = new Map<string, { count: number; until: number }>();
-const MAX_ATTEMPTS = 5;
-const LOCK_MS = 15 * 60_000;
+export type LoginState = { error: string | null; notice?: string | null };
 
 function safeNext(next: FormDataEntryValue | null) {
   const n = typeof next === "string" ? next : "";
   return n.startsWith("/") && !n.startsWith("//") && !n.startsWith("/login") ? n : "/dashboard";
 }
 
+async function audit(action: string, entityId: string, actor?: { id: string; fullName: string }) {
+  await db()
+    .auditEvent.create({ data: { action, entityType: "nurse", entityId, actorId: actor?.id, actorName: actor?.fullName } })
+    .catch(() => {});
+}
+
+/** Email + password sign-in. Supabase Auth checks the password and rate-limits attempts. */
 export async function signIn(_prev: LoginState, form: FormData): Promise<LoginState> {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
   if (!email.includes("@")) return { error: "Enter a valid email address." };
   if (!password) return { error: "Enter your password." };
 
-  const a = attempts.get(email);
-  if (a && a.count >= MAX_ATTEMPTS && a.until > Date.now()) {
-    return { error: "Too many failed attempts. Try again in 15 minutes." };
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error || !data.user) {
+    await audit("auth.login_failed", "unknown");
+    if (error?.status === 429) return { error: "Too many attempts. Wait a few minutes and try again." };
+    return { error: "Email or password is incorrect." };
   }
 
-  const prisma = db();
-  let user;
+  let nurse;
   try {
-    user = await prisma.nurseUser.findUnique({ where: { email } });
+    nurse = await db().nurseUser.findUnique({ where: { id: data.user.id } });
   } catch {
-    return { error: "The local database is not available. Run the setup steps in the README." };
+    await supabase.auth.signOut();
+    return { error: "The service is temporarily unavailable. Please try again." };
   }
-  // Always run a hash so response time does not reveal whether the email exists.
-  const ok = await verifyPassword(password, user?.passwordHash ?? (await dummyHash()));
-
-  if (!user || !ok || !user.isActive) {
-    attempts.set(email, { count: (a && a.until > Date.now() ? a.count : 0) + 1, until: Date.now() + LOCK_MS });
-    await prisma.auditEvent.create({ data: { action: "auth.login_failed", entityType: "nurse", entityId: user?.id ?? "unknown" } }).catch(() => {});
-    return { error: user && ok && !user.isActive ? "This account is deactivated." : "Email or password is incorrect." };
+  if (!nurse || !nurse.isActive) {
+    await supabase.auth.signOut();
+    await audit("auth.login_failed", data.user.id);
+    return { error: "This account is not active. Ask your administrator." };
   }
-  attempts.delete(email);
-  await createSession(prisma, user.id);
-  await prisma.auditEvent.create({ data: { action: "auth.login", entityType: "nurse", entityId: user.id, actorId: user.id, actorName: user.fullName } });
+  await audit("auth.login", nurse.id, nurse);
   redirect(safeNext(form.get("next")));
 }
 
 export async function signOut() {
-  const prisma = db();
   try {
-    const user = await readSession(prisma);
-    await destroySession(prisma);
-    if (user) await prisma.auditEvent.create({ data: { action: "auth.logout", entityType: "nurse", entityId: user.id, actorId: user.id, actorName: user.fullName } });
+    const supabase = await supabaseServer();
+    const { data } = await supabase.auth.getUser();
+    await supabase.auth.signOut();
+    if (data.user) await audit("auth.logout", data.user.id, { id: data.user.id, fullName: data.user.email ?? "" });
   } catch {
-    // Even if the database is unavailable, send the user to the login page.
+    // Even if a service is unavailable, send the user to the login page.
   }
   redirect("/login");
+}
+
+/** Sends a password-reset link. Always answers the same way, so it doesn't reveal which emails exist. */
+export async function requestPasswordReset(_prev: LoginState, form: FormData): Promise<LoginState> {
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  if (!email.includes("@")) return { error: "Enter a valid email address." };
+  const h = await headers();
+  const origin = process.env.APP_URL ?? `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+  await (await supabaseServer()).auth
+    .resetPasswordForEmail(email, { redirectTo: `${origin}/auth/callback?next=/set-password` })
+    .catch(() => {});
+  return { error: null, notice: "If that email has an account, a reset link is on its way. Check your inbox." };
+}
+
+/** Sets a new password for the signed-in user (after an invite or reset link). */
+export async function setPassword(_prev: LoginState, form: FormData): Promise<LoginState> {
+  const password = String(form.get("password") ?? "");
+  const confirm = String(form.get("confirm") ?? "");
+  if (password.length < 12) return { error: "Use at least 12 characters." };
+  if (password !== confirm) return { error: "The two passwords don't match." };
+  const supabase = await supabaseServer();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return { error: "This link has expired. Request a new one." };
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return { error: error.message };
+  await audit("auth.password_set", data.user.id);
+  redirect("/dashboard");
 }

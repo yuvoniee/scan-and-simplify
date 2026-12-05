@@ -4,7 +4,7 @@
  *   npm run summary:test-languages -- kn        (one language)
  *   npm run summary:test-languages -- en 2      (2 attempts)
  *
- * A language PASSES for the configured OLLAMA_SUMMARY_MODEL only if EVERY attempt:
+ * A language PASSES for the configured GEMINI_SUMMARY_MODEL only if EVERY attempt:
  *  - returns valid JSON (no repetition loop, correct script),
  *  - has no blocking issues (all numbers from the report; every attention result named with
  *    its exact value and unit; no empty sections),

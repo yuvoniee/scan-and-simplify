@@ -108,7 +108,7 @@ export function VerificationForm({
       <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-50 px-4 py-3 text-sm text-amber-700">
         <AlertTriangle className="mt-0.5 size-4 shrink-0" />
         <p>
-          <strong className="font-semibold">Unverified AI extraction.</strong> Compare every value with the original report and
+          <strong className="font-semibold">Unverified reading.</strong> Compare every value with the original report and
           correct any mistakes. Nothing is saved as a medical record until you confirm.
         </p>
       </div>

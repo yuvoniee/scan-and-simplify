@@ -6,12 +6,14 @@ import { getNurseState } from "@/lib/auth";
 import { LoginForm } from "./login-form";
 import { signOut } from "./actions";
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "Sign in" };
 export const dynamic = "force-dynamic";
 
 const REASONS: Record<string, string> = {
-  unavailable: "The local database could not be opened. Run the setup steps in the README (npm run db:migrate).",
+  unavailable: "The service is temporarily unavailable. Please try again in a few minutes.",
+  link_expired: "That link has expired or was already used. Request a new one below.",
 };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -61,7 +63,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                 </p>
               )}
               <LoginForm next={sp.next} />
-              <p className="mt-6 text-xs text-muted">Local demonstration sign-in — not production healthcare authentication. Accounts are created by an administrator with <code>npm run nurse:create</code>; there is no public sign-up.</p>
+              <Link href="/forgot-password" className="mt-4 inline-block text-sm text-teal-800 underline">Forgot password?</Link>
+              <p className="mt-6 text-xs text-muted">Pilot system — synthetic test data only. Accounts are created by an administrator; there is no public sign-up.</p>
             </>
           )}
         </div>

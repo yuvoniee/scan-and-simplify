@@ -5,23 +5,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { cp, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { withTempDb } from "./helpers/temp-db";
+import { TEST_DB_URL, withTempDb } from "./helpers/temp-db";
 import { PrismaStore } from "../src/lib/store/prisma-store";
 import { createPrismaClient } from "../src/lib/db/client";
 import { approveRule, createDraftRule, retireRule, RuleError, type RuleActor } from "../src/lib/clinical/rules-repo";
 import { viewReport } from "../src/lib/clinical/view";
-import { migrateLegacyJson } from "../src/lib/migration/legacy-json";
 import { fixtureRule, fixtureTest } from "./fixtures/nonclinical-rules";
 import type { Db } from "../src/lib/db/client";
-import { backupsDir } from "../src/lib/data-dir";
 
 const PNG = path.join(process.cwd(), "tests", "fixtures", "synthetic-cbc.png");
 const PNG2 = path.join(process.cwd(), "tests", "fixtures", "synthetic-sugar.png");
 
 async function nurse(prisma: Db, role = "nurse", phcId = "demo-phc") {
-  const u = await prisma.nurseUser.create({ data: { email: `${randomUUID()}@test.local`, fullName: `Test ${role}`, role, phcId, passwordHash: "scrypt$x" } });
+  const u = await prisma.nurseUser.create({ data: { id: randomUUID(), email: `${randomUUID()}@test.local`, fullName: `Test ${role}`, role, phcId } });
   return { user: u, store: new PrismaStore(prisma, { userId: u.id, fullName: u.fullName, phcId }) };
 }
 const actor = (u: { id: string; fullName: string; role: string; isActive: boolean }): RuleActor => ({ userId: u.id, fullName: u.fullName, role: u.role, isActive: u.isActive });
@@ -71,7 +69,7 @@ test("patients: register, search by name/phone/ID, shared phones, similar names,
   }));
 
 test("reports: verified save with document + classification snapshot; unverified rejected; duplicates blocked; restart persistence", () =>
-  withTempDb(async (prisma, dir) => {
+  withTempDb(async (prisma, _dir, schema) => {
     const { store } = await nurse(prisma);
     const p = await store.createPatient({ full_name: "Synthetic Patient", age_years: 40, gender: "female" });
     const png = new Uint8Array(await readFile(PNG));
@@ -107,8 +105,8 @@ test("reports: verified save with document + classification snapshot; unverified
     await assert.rejects(store.linkReport(linkInput(p.patient_id, [fixtureTest("50")]), { bytes: png, name: "a.png", mime: "image/png" }), (e: { code?: string }) => e.code === "DUPLICATE_REPORT");
     assert.equal(await prisma.report.count(), 1);
 
-    // Timeline + "restart": a brand-new client on the same file sees everything.
-    const fresh = createPrismaClient(path.join(dir, "test.db"));
+    // Timeline + "restart": a brand-new client on the same database sees everything.
+    const fresh = createPrismaClient(TEST_DB_URL, schema, 2);
     try {
       const again = new PrismaStore(fresh, { userId: "x", fullName: "x", phcId: "demo-phc" });
       const timeline = await again.listReports(p.patient_id);
@@ -205,34 +203,6 @@ test("WhatsApp audit table accepts audit rows (sharing feature itself is not imp
     await prisma.whatsAppShareAudit.create({ data: { summaryId: s.summary_id, patientId: p.patient_id, sharedById: user.id, phoneMasked: "98xxxxxx10", status: "prepared" } });
     assert.equal(await prisma.whatsAppShareAudit.count({ where: { patientId: p.patient_id } }), 1);
   }));
-
-test("legacy JSON migration preserves IDs, values and documents and is idempotent", () =>
-  withTempDb(async (prisma, dir) => {
-    // Use a copy of the backed-up synthetic legacy store.
-    const legacyDir = path.join(dir, "legacy");
-    const backups = backupsDir();
-    const { readdir } = await import("node:fs/promises");
-    const pre = (await readdir(backups)).filter((d) => d.startsWith("pre-sqlite-")).sort().at(-1);
-    if (!pre) return; // no legacy backup on this machine
-    await cp(path.join(backups, pre, "data"), legacyDir, { recursive: true });
-
-    const s1 = await migrateLegacyJson(prisma, { legacyDir, backupRoot: null });
-    assert.equal(s1.ok, true);
-    assert.ok(s1.patients.every((x) => x.outcome === "migrated"));
-    const legacy = JSON.parse(await readFile(path.join(legacyDir, "store.json"), "utf8"));
-    for (const r of legacy.reports) {
-      const row = await prisma.report.findUnique({ where: { reportId: r.report_id }, include: { tests: { orderBy: { position: "asc" } }, verifications: true } });
-      assert.equal(row?.patientId, r.patient_id);
-      assert.equal(row?.uploadDate.toISOString(), new Date(r.uploaded_at).toISOString());
-      assert.deepEqual(row?.tests.map((t) => [t.testName, t.result, t.unit, t.referenceRange]), r.tests.map((t: Record<string, string>) => [t.test_name, t.result, t.unit, t.reference_range]));
-      assert.equal(row?.verifications[0].kind, "legacy_import");
-    }
-    const s2 = await migrateLegacyJson(prisma, { legacyDir, backupRoot: null });
-    assert.equal(s2.ok, true);
-    assert.ok([...s2.patients, ...s2.reports].every((x) => x.outcome === "skipped"));
-    assert.equal(await prisma.patient.count(), legacy.patients.length);
-  }));
-
 test("second synthetic fixture file exists for manual tests", async () => {
   assert.ok((await readFile(PNG2)).length > 1000);
 });

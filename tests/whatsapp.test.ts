@@ -86,7 +86,7 @@ before(async () => {
 after(() => server.close());
 
 async function seed(prisma: Db, approve: boolean) {
-  const u = await prisma.nurseUser.create({ data: { email: `${randomUUID()}@t.local`, fullName: "Test Nurse", passwordHash: "scrypt$x" } });
+  const u = await prisma.nurseUser.create({ data: { id: randomUUID(), email: `${randomUUID()}@t.local`, fullName: "Test Nurse" } });
   const store = new PrismaStore(prisma, { userId: u.id, fullName: u.fullName, phcId: "demo-phc" });
   const p = await store.createPatient({ full_name: "Ananya Sharma", age_years: 29, gender: "female", phone: "9876543210" });
   const { report } = await store.linkReport(

@@ -26,10 +26,12 @@ const DIAGNOSIS = [
   /(आपको .{0,20}(है|हो गया)|निदान|बीमारी|रोग है|मधुमेह|डायबिटीज|एनीमिया|संक्रमण)/,
   /(ನಿಮಗೆ .{0,20}(ಇದೆ|ಆಗಿದೆ)|ರೋಗನಿರ್ಣಯ|ಕಾಯಿಲೆ|ರೋಗ ಇದೆ|ಮಧುಮೇಹ|ರಕ್ತಹೀನತೆ|ಸೋಂಕು)/,
 ];
+// Negated forms are the safe warning we WANT ("this does not mean you are healthy"), so they are
+// skipped: English and Hindi put the negation before the phrase, Kannada after it.
 const REASSURANCE = [
-  /\b(you are (healthy|fine|perfectly)|nothing to worry|no need to worry|completely normal health)\b/i,
-  /(आप पूरी तरह स्वस्थ|चिंता की कोई बात नहीं)/,
-  /(ನೀವು ಸಂಪೂರ್ಣ ಆರೋಗ್ಯವಾಗಿದ್ದೀರಿ|ಚಿಂತೆ ಮಾಡುವ ಅಗತ್ಯವಿಲ್ಲ)/,
+  /(?<!\b(?:not|never|doesn't|does not)\b[^.]{0,40})\b(you are (healthy|fine|perfectly)|nothing to worry|no need to worry|completely normal health)\b/i,
+  /((?<!नहीं[^।.]{0,40})आप पूरी तरह स्वस्थ|चिंता की कोई बात नहीं)/,
+  /(ನೀವು ಸಂಪೂರ್ಣ(?:ವಾಗಿ)? ಆರೋಗ್ಯವಾಗಿದ್ದೀರಿ(?!\s*ಎಂದು)|ಚಿಂತೆ ಮಾಡುವ ಅಗತ್ಯವಿಲ್ಲ)/,
 ];
 
 /** Allowed small counting numbers ("2 results", "1 test"). */

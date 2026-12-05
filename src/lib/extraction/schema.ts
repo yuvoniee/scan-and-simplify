@@ -49,7 +49,7 @@ export const extractionSchema = z.object({
 });
 export type Extraction = z.infer<typeof extractionSchema>;
 
-/** JSON schema passed to Ollama's `format` option to constrain the model's output. */
+/** JSON schema passed to Gemini as responseJsonSchema to constrain the model's output. */
 export const extractionJsonSchema = {
   type: "object",
   properties: {
@@ -115,7 +115,7 @@ export type ExtractErrorCode =
   | "UNSUPPORTED_TYPE"
   | "FILE_TOO_LARGE"
   | "PDF_NOT_SUPPORTED"
-  | "OLLAMA_UNAVAILABLE"
+  | "AI_UNAVAILABLE"
   | "MODEL_NOT_FOUND"
   | "TIMEOUT"
   | "INVALID_MODEL_RESPONSE"

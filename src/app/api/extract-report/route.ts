@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ollamaChat, ollamaStatus, OllamaError, getOllamaConfig } from "@/lib/ollama/client";
+import { aiChatDetailed, aiStatus, AiError, getAiConfig } from "@/lib/ai/client";
 import { EXTRACTION_PROMPT } from "@/lib/extraction/prompt";
 import { extractionJsonSchema, parseExtraction, type ExtractErrorCode, type ExtractResponse } from "@/lib/extraction/schema";
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "@/lib/extraction/constants";
@@ -8,7 +8,7 @@ import { handleStoreError } from "@/lib/api";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 300;
+export const maxDuration = 120;
 
 function fail(status: number, code: ExtractErrorCode, message: string) {
   // Log only the error code — never document contents or extracted values.
@@ -31,7 +31,7 @@ export async function GET() {
   } catch (e) {
     return handleStoreError(e, "extract:health");
   }
-  return NextResponse.json(await ollamaStatus());
+  return NextResponse.json(await aiStatus());
 }
 
 export async function POST(req: Request) {
@@ -71,27 +71,25 @@ export async function POST(req: Request) {
 
   const started = Date.now();
   let raw: string;
+  let usedModel = getAiConfig().model;
   try {
-    raw = await ollamaChat({
+    ({ text: raw, model: usedModel } = await aiChatDetailed({
       prompt: EXTRACTION_PROMPT,
-      images: [Buffer.from(bytes).toString("base64")],
-      format: extractionJsonSchema,
+      images: [{ data: Buffer.from(bytes).toString("base64"), mimeType: kind }],
+      jsonSchema: extractionJsonSchema,
       signal: req.signal,
-      // The installed qwen3-vl:4b is a "thinking" build: it needs room to reason before answering,
-      // otherwise it exhausts the default 4096-token context and returns an empty answer.
-      options: { num_ctx: 16384, num_predict: 12000 },
-    });
+    }));
   } catch (err) {
-    if (err instanceof OllamaError) {
+    if (err instanceof AiError) {
       switch (err.kind) {
         case "unavailable":
-          return fail(503, "OLLAMA_UNAVAILABLE", "The local AI service (Ollama) is not running on this computer. Start Ollama and try again.");
+          return fail(503, "AI_UNAVAILABLE", "The AI service is not reachable right now. Please try again in a moment.");
         case "model_not_found":
-          return fail(503, "MODEL_NOT_FOUND", `The AI model "${getOllamaConfig().model}" is not installed. Ask your administrator to run: ollama pull ${getOllamaConfig().model}`);
+          return fail(503, "MODEL_NOT_FOUND", `The AI model "${getAiConfig().model}" is not available. Ask your administrator to check GEMINI_MODEL.`);
         case "timeout":
-          return fail(504, "TIMEOUT", "The local AI took too long to read this report. Try again, or use a smaller, clearer photo.");
+          return fail(504, "TIMEOUT", "The AI took too long to read this report. Try again, or use a smaller, clearer photo.");
         case "bad_response":
-          return fail(502, "INVALID_MODEL_RESPONSE", "The local AI returned an unexpected response. Please try again.");
+          return fail(502, "INVALID_MODEL_RESPONSE", "The AI returned an unexpected response. Please try again.");
       }
     }
     if (req.signal.aborted) return fail(499, "UNKNOWN", "Request cancelled.");
@@ -103,14 +101,14 @@ export async function POST(req: Request) {
     return fail(
       502,
       "INVALID_MODEL_RESPONSE",
-      "The local AI could not produce a readable result for this image. Try again or retake the photo."
+      "The AI could not produce a readable result for this image. Try again or retake the photo."
     );
   }
 
   return NextResponse.json<ExtractResponse>({
     ok: true,
     extraction: parsed.data,
-    model: getOllamaConfig().model,
+    model: usedModel,
     durationMs: Date.now() - started,
   });
 }

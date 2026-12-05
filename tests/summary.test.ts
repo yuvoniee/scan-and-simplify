@@ -7,6 +7,7 @@ import { buildSummaryPrompt } from "../src/lib/summary/prompt";
 import { checkSummary, isDegenerate, parseSummary, scriptRatio } from "../src/lib/summary/validate";
 import { classifyReport } from "../src/lib/clinical/engine";
 import { generateSummary } from "../src/lib/summary/generate";
+import { resetAiQuotaMemory } from "../src/lib/ai/client";
 import { fixtureRule, fixtureTest } from "./fixtures/nonclinical-rules";
 import type { VerifiedReport } from "../src/lib/patients/types";
 
@@ -73,6 +74,35 @@ test("medicine, diagnosis and false reassurance are flagged in English, Hindi an
   assert.deepEqual(codes("Fixture Analyte is within the printed range."), []);
 });
 
+test("reassurance check: plain reassurance is flagged, the negated safety warning is not", () => {
+  const f = factsFor([fixtureTest("50")]);
+  const has = (attention: string) => checkSummary(good(attention), f).some((x) => x.code === "REASSURANCE");
+  // Still flagged
+  assert.equal(has("You are healthy."), true);
+  assert.equal(has("आप पूरी तरह स्वस्थ हैं।"), true);
+  assert.equal(has("ನೀವು ಸಂಪೂರ್ಣ ಆರೋಗ್ಯವಾಗಿದ್ದೀರಿ."), true);
+  assert.equal(has("चिंता की कोई बात नहीं है।"), true);
+  // The warning we want (wording taken from real Gemini output) — not flagged
+  assert.equal(has("Being in range does not mean you are healthy."), false);
+  assert.equal(has("ध्यान रहे कि सामान्य सीमा में होने का यह मतलब नहीं है कि आप पूरी तरह स्वस्थ हैं।"), false);
+  assert.equal(has("ಆದರೆ ಇದು ನೀವು ಸಂಪೂರ್ಣವಾಗಿ ಆರೋಗ್ಯವಾಗಿದ್ದೀರಿ ಎಂದು ಖಾತರಿಪಡಿಸುವುದಿಲ್ಲ."), false);
+});
+
+test("AI retries a temporary 503/429 and then succeeds", async () => {
+  let calls = 0;
+  const flaky = await fakeAi(() => (++calls < 3 ? [503, "high demand"] : [200, JSON.stringify({ message: { content: JSON.stringify(good("Fixture Analyte is 75 fx/L, outside 30 - 70.")) } })]));
+  try {
+    await withAi(flaky.url, async () => {
+      process.env.AI_SUMMARY_TIMEOUT_MS = "20000"; // two retry pauses (1.5 s + 4 s) must fit
+      const r = await generateSummary(factsFor([fixtureTest("75")]), "en");
+      assert.deepEqual(r.warnings, []);
+    });
+  } finally {
+    flaky.close();
+  }
+  assert.equal(calls, 3);
+});
+
 test("degenerate (repetition-loop) output is detected and rejected", () => {
   // Pattern observed from the local 4B model when asked for Kannada.
   const loop = "ಇಂತಹ ಫಲಿತಾಂಶಗಳನ್ನು ವಿಶ್ವಾಸಿಸಿ, " + "ವಿಷಯವಾಗಿ ".repeat(40);
@@ -84,71 +114,91 @@ test("degenerate (repetition-loop) output is detected and rejected", () => {
   assert.equal(parseSummary("```json\n" + JSON.stringify(good("ok")) + "\n```").ok, true);
 });
 
-function fakeOllama(reply: (body: string) => [number, string]) {
+/**
+ * Fake Gemini REST server. Replies written as { message: { content } } are wrapped in
+ * Gemini's generateContent response shape; anything else is sent as-is.
+ */
+function toGemini(text: string): string {
+  try {
+    const j = JSON.parse(text);
+    if (typeof j?.message?.content === "string") {
+      return JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: j.message.content }] }, finishReason: "STOP" }] });
+    }
+  } catch {
+    // not JSON
+  }
+  return text;
+}
+
+function fakeAi(reply: (body: string, path: string) => [number, string]) {
   return new Promise<{ url: string; close: () => void }>((resolve) => {
     const srv = http.createServer((req, res) => {
       let b = "";
       req.on("data", (c) => (b += c));
       req.on("end", () => {
-        const [status, text] = reply(b);
+        const [status, text] = reply(b, req.url ?? "");
         res.writeHead(status, { "content-type": "application/json" });
-        res.end(text);
+        res.end(status === 200 ? toGemini(text) : JSON.stringify({ error: { code: status, message: text, status: "NOT_FOUND" } }));
       });
     }).listen(0, "127.0.0.1", () => resolve({ url: `http://127.0.0.1:${(srv.address() as AddressInfo).port}`, close: () => srv.close() }));
   });
 }
 
-async function withOllama(url: string, fn: () => Promise<void>) {
-  const prev = { b: process.env.OLLAMA_BASE_URL, t: process.env.OLLAMA_TIMEOUT_MS, s: process.env.OLLAMA_SUMMARY_TIMEOUT_MS };
-  process.env.OLLAMA_BASE_URL = url;
-  process.env.OLLAMA_TIMEOUT_MS = "5000";
-  process.env.OLLAMA_SUMMARY_TIMEOUT_MS = "5000"; // summaries use their own (long) timeout
+async function withAi(url: string, fn: () => Promise<void>) {
+  const prev = { b: process.env.GEMINI_BASE_URL, k: process.env.GEMINI_API_KEY, t: process.env.AI_TIMEOUT_MS, s: process.env.AI_SUMMARY_TIMEOUT_MS };
+  process.env.GEMINI_BASE_URL = url;
+  process.env.GEMINI_API_KEY = "test-key";
+  process.env.AI_TIMEOUT_MS = "5000";
+  resetAiQuotaMemory();
+  process.env.AI_SUMMARY_TIMEOUT_MS = "5000";
   try {
     await fn();
   } finally {
-    process.env.OLLAMA_BASE_URL = prev.b;
-    process.env.OLLAMA_TIMEOUT_MS = prev.t;
-    process.env.OLLAMA_SUMMARY_TIMEOUT_MS = prev.s;
+    for (const [k, v] of [["GEMINI_BASE_URL", prev.b], ["GEMINI_API_KEY", prev.k], ["AI_TIMEOUT_MS", prev.t], ["AI_SUMMARY_TIMEOUT_MS", prev.s]] as const) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
   }
 }
 
-test("generation: Ollama unavailable / model missing / invalid / degenerate → clear error codes", async () => {
+test("generation: AI unavailable / model missing / invalid / degenerate → clear error codes", async () => {
   const f = factsFor([fixtureTest("75")]);
   const code = async () => generateSummary(f, "hi").then(() => "ok", (e) => e.code);
 
-  await withOllama("http://127.0.0.1:1", async () => assert.equal(await code(), "OLLAMA_UNAVAILABLE"));
+  await withAi("http://127.0.0.1:1", async () => assert.equal(await code(), "AI_UNAVAILABLE"));
 
-  const missing = await fakeOllama(() => [404, JSON.stringify({ error: "model not found" })]);
-  await withOllama(missing.url, async () => assert.equal(await code(), "MODEL_NOT_FOUND"));
+  const missing = await fakeAi(() => [404, JSON.stringify({ error: "model not found" })]);
+  await withAi(missing.url, async () => assert.equal(await code(), "MODEL_NOT_FOUND"));
   missing.close();
 
-  const garbage = await fakeOllama(() => [200, JSON.stringify({ message: { content: "Sure! {oops" } })]);
-  await withOllama(garbage.url, async () => assert.equal(await code(), "INVALID_MODEL_RESPONSE"));
+  const garbage = await fakeAi(() => [200, JSON.stringify({ message: { content: "Sure! {oops" } })]);
+  await withAi(garbage.url, async () => assert.equal(await code(), "INVALID_MODEL_RESPONSE"));
   garbage.close();
 
-  const loop = await fakeOllama(() => [200, JSON.stringify({ message: { content: JSON.stringify(good("ವಿಷಯವಾಗಿ ".repeat(50))) } })]);
-  await withOllama(loop.url, async () => assert.equal(await code(), "POOR_LANGUAGE_OUTPUT"));
+  const loop = await fakeAi(() => [200, JSON.stringify({ message: { content: JSON.stringify(good("ವಿಷಯವಾಗಿ ".repeat(50))) } })]);
+  await withAi(loop.url, async () => assert.equal(await code(), "POOR_LANGUAGE_OUTPUT"));
   loop.close();
 
   let sentBody = "";
-  const ok = await fakeOllama((b) => ((sentBody = b), [200, JSON.stringify({ message: { content: JSON.stringify(good("Fixture Analyte is 76.")) } })]));
-  await withOllama(ok.url, async () => {
+  const ok = await fakeAi((b) => ((sentBody = b), [200, JSON.stringify({ message: { content: JSON.stringify(good("Fixture Analyte is 76.")) } })]));
+  await withAi(ok.url, async () => {
     // Altered value → blocking → thrown, never returned for saving.
     await assert.rejects(generateSummary(f, "en"), (e: { code?: string; issues?: { code: string }[] }) => e.code === "FAILED_SAFETY_CHECKS" && e.issues!.some((i) => i.code === "UNKNOWN_NUMBER"));
   });
   ok.close();
 
-  const valid = await fakeOllama(() => [200, JSON.stringify({ message: { content: JSON.stringify(good("Fixture Analyte is 75 fx/L, outside 30 - 70.")) } })]);
-  await withOllama(valid.url, async () => {
+  const valid = await fakeAi(() => [200, JSON.stringify({ message: { content: JSON.stringify(good("Fixture Analyte is 75 fx/L, outside 30 - 70.")) } })]);
+  await withAi(valid.url, async () => {
     const r = await generateSummary(f, "en");
     assert.deepEqual(r.warnings, []);
     assert.ok(r.seconds >= 0);
   });
   valid.close();
   const sent = JSON.parse(sentBody);
-  assert.equal(sent.think, false);
-  assert.equal(sent.options.repeat_penalty, 1.3);
-  assert.ok(!("images" in sent.messages[0]));
+  // Asks for JSON that follows the summary schema, and sends no images (text only).
+  assert.equal(sent.generationConfig.responseMimeType, "application/json");
+  assert.ok(sent.generationConfig.responseJsonSchema);
+  assert.ok(sent.contents[0].parts.every((part: { inlineData?: unknown }) => !part.inlineData));
 });
 
 test("script check: Hindi/Kannada must be in their own script; English test names and units are allowed", () => {
@@ -224,15 +274,15 @@ test("produce: template mode is instant and labelled as template", async () => {
 
 test("produce: AI unavailable / invalid → automatic template fallback (fast, mocked timeouts)", async () => {
   const f = withName([fixtureTest("75")], []);
-  await withOllama("http://127.0.0.1:1", async () => {
+  await withAi("http://127.0.0.1:1", async () => {
     const t0 = Date.now();
     const r = await produceSummary(f, "en", "ai");
     assert.equal(r.source, "template");
-    assert.equal(r.fallback?.code, "OLLAMA_UNAVAILABLE");
+    assert.equal(r.fallback?.code, "AI_UNAVAILABLE");
     assert.ok(Date.now() - t0 < 10_000, "must not hang");
   });
-  const bad = await fakeOllama(() => [200, JSON.stringify({ message: { content: JSON.stringify(good("Fixture Analyte is 99 fx/L.")) } })]);
-  await withOllama(bad.url, async () => {
+  const bad = await fakeAi(() => [200, JSON.stringify({ message: { content: JSON.stringify(good("Fixture Analyte is 99 fx/L.")) } })]);
+  await withAi(bad.url, async () => {
     const r = await produceSummary(f, "en", "ai");
     assert.equal(r.source, "template");
     assert.equal(r.fallback?.code, "FAILED_SAFETY_CHECKS");
@@ -242,23 +292,25 @@ test("produce: AI unavailable / invalid → automatic template fallback (fast, m
   const hang = await new Promise<{ url: string; close: () => void }>((resolve) => {
     const srv = http.createServer(() => {}).listen(0, "127.0.0.1", () => resolve({ url: `http://127.0.0.1:${(srv.address() as AddressInfo).port}`, close: () => srv.close() }));
   });
-  process.env.OLLAMA_SUMMARY_TIMEOUT_MS = "300";
-  process.env.OLLAMA_BASE_URL = hang.url;
+  process.env.AI_SUMMARY_TIMEOUT_MS = "300";
+  process.env.GEMINI_BASE_URL = hang.url;
+  process.env.GEMINI_API_KEY = "test-key";
   try {
     const r = await produceSummary(f, "en", "ai");
     assert.equal(r.fallback?.code, "TIMEOUT");
     assert.equal(r.source, "template");
   } finally {
-    delete process.env.OLLAMA_SUMMARY_TIMEOUT_MS;
-    delete process.env.OLLAMA_BASE_URL;
+    delete process.env.AI_SUMMARY_TIMEOUT_MS;
+    delete process.env.GEMINI_BASE_URL;
+    delete process.env.GEMINI_API_KEY;
     hang.close();
   }
 });
 
 test("produce: AI success is labelled as AI (still a draft for the nurse)", async () => {
   const f = withName([fixtureTest("75")], []);
-  const ok = await fakeOllama(() => [200, JSON.stringify({ message: { content: JSON.stringify(good("Fixture Analyte is 75 fx/L, outside 30 - 70.")) } })]);
-  await withOllama(ok.url, async () => {
+  const ok = await fakeAi(() => [200, JSON.stringify({ message: { content: JSON.stringify(good("Fixture Analyte is 75 fx/L, outside 30 - 70.")) } })]);
+  await withAi(ok.url, async () => {
     const r = await produceSummary(f, "en", "ai");
     assert.equal(r.source, "ai");
     assert.notEqual(r.model, TEMPLATE_MODEL);
@@ -266,11 +318,16 @@ test("produce: AI success is labelled as AI (still a draft for the nurse)", asyn
   ok.close();
 });
 
-test("produce: Hindi and Kannada are unavailable", async () => {
+test("produce: Hindi and Kannada are AI-only and never fall back to English", async () => {
   const f = withName([fixtureTest("75")], []);
   for (const l of ["hi", "kn"] as const) {
     await assert.rejects(produceSummary(f, l, "template"), (e: { code?: string }) => e.code === "LANGUAGE_NOT_SUPPORTED");
   }
+  const bad = await fakeAi(() => [200, JSON.stringify({ message: { content: "not json" } })]);
+  await withAi(bad.url, async () => {
+    await assert.rejects(produceSummary(f, "hi", "ai"), (e: { code?: string }) => typeof e.code === "string");
+  });
+  bad.close();
 });
 
 test("wording checks ignore names copied from the report (e.g. 'Diagnostic Lab')", () => {
@@ -281,4 +338,100 @@ test("wording checks ignore names copied from the report (e.g. 'Diagnostic Lab')
   assert.deepEqual(checkSummary(t, f, "en"), []);
   // …but the model's own diagnostic wording is still flagged.
   assert.ok(checkSummary({ ...t, understanding: "This may mean a diagnosis of anaemia." }, f, "en").some((w) => w.code === "DIAGNOSIS_LANGUAGE"));
+});
+
+/** Gemini's real daily-quota 429 (shape copied from an actual response). */
+const DAILY_QUOTA_429 = JSON.stringify({
+  error: {
+    code: 429,
+    message: "You exceeded your current quota.",
+    status: "RESOURCE_EXHAUSTED",
+    details: [
+      { "@type": "type.googleapis.com/google.rpc.QuotaFailure", violations: [{ quotaId: "GenerateRequestsPerDayPerProjectPerModel-FreeTier" }] },
+      { "@type": "type.googleapis.com/google.rpc.RetryInfo", retryDelay: "79135s" },
+    ],
+  },
+});
+
+/** Fake Gemini that is out of daily quota for the given models and answers for all others. */
+function quotaServer(exhausted: string[], calls: string[]) {
+  return new Promise<{ url: string; close: () => void }>((resolve) => {
+    const srv = http
+      .createServer((req, res) => {
+        req.resume();
+        req.on("end", () => {
+          const model = /models\/([^:/?]+)/.exec(req.url ?? "")?.[1] ?? "?";
+          calls.push(model);
+          if (exhausted.includes(model)) {
+            res.writeHead(429, { "content-type": "application/json" });
+            return res.end(DAILY_QUOTA_429);
+          }
+          res.writeHead(200, { "content-type": "application/json" });
+          res.end(toGemini(JSON.stringify({ message: { content: JSON.stringify(good("Fixture Analyte is 75 fx/L, outside 30 - 70.")) } })));
+        });
+      })
+      .listen(0, "127.0.0.1", () => resolve({ url: `http://127.0.0.1:${(srv.address() as AddressInfo).port}`, close: () => srv.close() }));
+  });
+}
+
+test("free tier: when a model's daily quota is used up, the next model answers and is recorded", async () => {
+  const calls: string[] = [];
+  const srv = await quotaServer(["primary-model"], calls);
+  const prev = { m: process.env.GEMINI_MODEL, f: process.env.GEMINI_FALLBACK_MODELS, s: process.env.GEMINI_SUMMARY_MODEL };
+  process.env.GEMINI_MODEL = "primary-model";
+  delete process.env.GEMINI_SUMMARY_MODEL;
+  process.env.GEMINI_FALLBACK_MODELS = "backup-a, backup-b";
+  try {
+    await withAi(srv.url, async () => {
+      const f = factsFor([fixtureTest("75")]);
+      const first = await generateSummary(f, "en");
+      assert.equal(first.model, "backup-a", "summary is labelled with the model that wrote it");
+      assert.deepEqual(calls, ["primary-model", "backup-a"], "daily quota is not retried — straight to the next model");
+
+      // The exhausted model is remembered: the next request does not try it again.
+      calls.length = 0;
+      await generateSummary(f, "en");
+      assert.deepEqual(calls, ["backup-a"]);
+    });
+  } finally {
+    srv.close();
+    for (const [k, v] of [["GEMINI_MODEL", prev.m], ["GEMINI_FALLBACK_MODELS", prev.f], ["GEMINI_SUMMARY_MODEL", prev.s]] as const) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
+});
+
+test("free tier: every model out of quota → clear 'unavailable' error, fallback can be turned off", async () => {
+  const calls: string[] = [];
+  const srv = await quotaServer(["primary-model", "backup-a"], calls);
+  const prev = { m: process.env.GEMINI_MODEL, f: process.env.GEMINI_FALLBACK_MODELS, s: process.env.GEMINI_SUMMARY_MODEL };
+  process.env.GEMINI_MODEL = "primary-model";
+  delete process.env.GEMINI_SUMMARY_MODEL;
+  try {
+    await withAi(srv.url, async () => {
+      const f = factsFor([fixtureTest("75")]);
+      process.env.GEMINI_FALLBACK_MODELS = "backup-a";
+      await assert.rejects(generateSummary(f, "en"), (e: { code?: string }) => e.code === "AI_UNAVAILABLE");
+      assert.deepEqual(calls, ["primary-model", "backup-a"]);
+
+      // Both remembered as exhausted: fails at once without calling Gemini.
+      calls.length = 0;
+      await assert.rejects(generateSummary(f, "en"), (e: { code?: string }) => e.code === "AI_UNAVAILABLE");
+      assert.deepEqual(calls, []);
+
+      // Fallback switched off: only the primary model is tried.
+      resetAiQuotaMemory();
+      calls.length = 0;
+      process.env.GEMINI_FALLBACK_MODELS = "";
+      await assert.rejects(generateSummary(f, "en"), (e: { code?: string }) => e.code === "AI_UNAVAILABLE");
+      assert.deepEqual(calls, ["primary-model"]);
+    });
+  } finally {
+    srv.close();
+    for (const [k, v] of [["GEMINI_MODEL", prev.m], ["GEMINI_FALLBACK_MODELS", prev.f], ["GEMINI_SUMMARY_MODEL", prev.s]] as const) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
 });

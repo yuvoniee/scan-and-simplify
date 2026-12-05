@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Cpu, Eye, Info, Loader2, RotateCcw, ScanText, X } from "lucide-react";
+import { AlertTriangle, Cpu, Eye, FileSearch, Info, Loader2, RotateCcw, ScanText, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
@@ -15,15 +15,22 @@ import { DemoBanner } from "@/components/layout/demo-banner";
 import { ACCEPTED_TYPES, MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "@/lib/extraction/constants";
 import type { ExtractResponse, Extraction } from "@/lib/extraction/schema";
 import { prepareImageForUpload } from "@/lib/image-prep";
+import { readReportWithoutAi } from "@/lib/extraction/local-ocr";
 
 type Phase =
   | { name: "empty" }
   | { name: "selected" }
-  | { name: "processing"; startedAt: number }
-  | { name: "error"; message: string; retryable: boolean }
-  | { name: "review"; extraction: Extraction; durationMs: number }
-  | { name: "identify"; data: Extraction; durationMs: number }
+  | { name: "processing"; startedAt: number; local?: boolean; progress?: number }
+  | { name: "error"; message: string; retryable: boolean; offerLocal: boolean }
+  | { name: "review"; extraction: Extraction; durationMs: number; source: Source }
+  | { name: "identify"; data: Extraction; durationMs: number; source: Source }
   | { name: "saving-redirect" };
+
+/** "ai": read by Gemini. "local": read without AI (text recognition on this device). */
+type Source = "ai" | "local";
+
+/** When the AI itself failed, reading without AI is offered (not for wrong file types). */
+const AI_FAILURES = new Set(["AI_UNAVAILABLE", "MODEL_NOT_FOUND", "TIMEOUT", "INVALID_MODEL_RESPONSE", "UNKNOWN"]);
 
 type Health = { reachable: boolean; modelInstalled: boolean; model: string } | null;
 
@@ -103,17 +110,35 @@ export default function ScanPage() {
         throw new Error("The server returned an unreadable response.");
       }
       if (json.ok) {
-        setPhase({ name: "review", extraction: json.extraction, durationMs: json.durationMs });
+        setPhase({ name: "review", extraction: json.extraction, durationMs: json.durationMs, source: "ai" });
       } else {
         const retryable = !["UNSUPPORTED_TYPE", "FILE_TOO_LARGE", "PDF_NOT_SUPPORTED", "NO_FILE"].includes(json.code);
-        setPhase({ name: "error", message: json.message, retryable });
+        setPhase({ name: "error", message: json.message, retryable, offerLocal: AI_FAILURES.has(json.code) });
       }
     } catch (e) {
       if (controller.signal.aborted) {
         setPhase({ name: "selected" });
         return;
       }
-      setPhase({ name: "error", message: e instanceof Error ? e.message : "Could not reach the server.", retryable: true });
+      setPhase({ name: "error", message: e instanceof Error ? e.message : "Could not reach the server.", retryable: true, offerLocal: true });
+    }
+  }
+
+  /** Fallback when the AI can't be used: text recognition in this browser + rule-based reading. */
+  async function extractWithoutAi() {
+    if (!file) return;
+    const startedAt = Date.now();
+    setPhase({ name: "processing", startedAt, local: true, progress: 0 });
+    try {
+      const r = await readReportWithoutAi(file, (progress) => setPhase({ name: "processing", startedAt, local: true, progress }));
+      setPhase({ name: "review", extraction: r.extraction, durationMs: r.durationMs, source: "local" });
+    } catch {
+      setPhase({
+        name: "error",
+        message: "The report could not be read on this device either. Check your internet connection (needed once to load the reader) or enter the results by hand.",
+        retryable: true,
+        offerLocal: false,
+      });
     }
   }
 
@@ -132,7 +157,7 @@ export default function ScanPage() {
             ? "Choose the patient this report belongs to, or register them. Nothing is saved until you confirm."
             : inReview
             ? "Compare each value with the original. Edit anything that was read incorrectly."
-            : "Photograph a paper report or upload a file. It is read on this computer — nothing is sent to the internet."
+            : "Photograph a paper report or upload a file. It is read by Google Gemini (AI) and then checked by you."
         }
       />
 
@@ -144,8 +169,8 @@ export default function ScanPage() {
           <Cpu className="mt-0.5 size-4 shrink-0 text-muted" />
           <p>
             {!health.reachable
-              ? "The local AI service (Ollama) isn't responding. You can still choose a file, but reading it will fail until Ollama is started."
-              : `The AI model "${health.model}" isn't installed in Ollama yet.`}
+              ? "The AI service isn't configured (GEMINI_API_KEY is missing). You can still choose a file, but reading it will fail."
+              : `The AI model "${health.model}" isn't available.`}
           </p>
         </div>
       )}
@@ -156,7 +181,7 @@ export default function ScanPage() {
         <IdentifyPatient
           extraction={phase.data}
           file={file}
-          onBack={() => setPhase({ name: "review", extraction: phase.data, durationMs: phase.durationMs })}
+          onBack={() => setPhase({ name: "review", extraction: phase.data, durationMs: phase.durationMs, source: phase.source })}
           onSaved={(pid, rid) => {
             setPhase({ name: "saving-redirect" });
             router.push(`/patients/${pid}?saved=${rid}`);
@@ -173,18 +198,32 @@ export default function ScanPage() {
             <div className={showOriginal ? "block" : "hidden xl:block"}>
               <DocumentPreview file={file} url={url} className="max-h-[80vh]" />
               <p className="mt-2 text-xs text-muted">
-                Read in {(phase.durationMs / 1000).toFixed(0)}s by the local model. Original kept on this screen for comparison.
+                Read in {(phase.durationMs / 1000).toFixed(0)}s {phase.source === "local" ? "without AI, on this device" : "by the AI"}. Original kept on this screen for comparison.
               </p>
             </div>
           </div>
+          <div className="space-y-4">
+          {phase.source === "local" && (
+            <div role="alert" className="flex gap-3 rounded-xl border border-amber-500/40 bg-amber-50 p-4 text-sm text-amber-800">
+              <FileSearch className="mt-0.5 size-4 shrink-0" />
+              <div>
+                <p className="font-semibold">Read without AI — check every value</p>
+                <p className="mt-1">
+                  The AI wasn&apos;t available, so this report was read with basic text recognition. It often misses
+                  decimal points and can mix up columns. Compare every row with the photo, and fill in anything left empty.
+                </p>
+              </div>
+            </div>
+          )}
           <VerificationForm
             initial={phase.extraction}
             onDiscard={reset}
             onConfirm={(data) => {
-              setPhase({ name: "identify", data, durationMs: phase.durationMs });
+              setPhase({ name: "identify", data, durationMs: phase.durationMs, source: phase.source });
               window.scrollTo({ top: 0 });
             }}
           />
+          </div>
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-5">
@@ -215,14 +254,19 @@ export default function ScanPage() {
                     <div role="status" aria-live="polite" className="flex items-center gap-4 rounded-xl bg-sage-50 p-4">
                       <Loader2 className="size-6 shrink-0 animate-spin text-teal-800" />
                       <div className="min-w-0 flex-1">
-                        <p className="font-medium text-teal-900">Reading the report on this computer…</p>
+                        <p className="font-medium text-teal-900">{phase.local ? "Reading the report without AI…" : "Reading the report…"}</p>
                         <p className="text-sm text-muted">
-                          Elapsed <Elapsed since={phase.startedAt} /> · this usually takes under two minutes.
+                          Elapsed <Elapsed since={phase.startedAt} />
+                          {phase.local
+                            ? ` · ${Math.round((phase.progress ?? 0) * 100)}% · the first time, the reader is downloaded (a few MB).`
+                            : " · this usually takes under two minutes."}
                         </p>
                       </div>
-                      <Button variant="ghost" size="sm" onClick={() => abortRef.current?.abort()}>
-                        <X /> Cancel
-                      </Button>
+                      {!phase.local && (
+                        <Button variant="ghost" size="sm" onClick={() => abortRef.current?.abort()}>
+                          <X /> Cancel
+                        </Button>
+                      )}
                     </div>
                   ) : phase.name === "error" ? (
                     <div role="alert" className="rounded-xl border border-coral-500/30 bg-coral-50 p-4">
@@ -230,10 +274,22 @@ export default function ScanPage() {
                         <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                         <p>{phase.message}</p>
                       </div>
-                      {phase.retryable && (
-                        <Button className="mt-3" variant="outline" onClick={extract}>
-                          <RotateCcw /> Try again
-                        </Button>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {phase.offerLocal && (
+                          <Button onClick={extractWithoutAi}>
+                            <FileSearch /> Read without AI
+                          </Button>
+                        )}
+                        {phase.retryable && (
+                          <Button variant="outline" onClick={extract}>
+                            <RotateCcw /> Try AI again
+                          </Button>
+                        )}
+                      </div>
+                      {phase.offerLocal && (
+                        <p className="mt-2 text-xs text-coral-700/80">
+                          Reading without AI works on this device and is less accurate: you&apos;ll check every value.
+                        </p>
                       )}
                     </div>
                   ) : (

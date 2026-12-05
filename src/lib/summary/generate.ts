@@ -1,11 +1,11 @@
 import "server-only";
-import { getOllamaConfig, ollamaChat, OllamaError } from "@/lib/ollama/client";
+import { AiError, aiChatDetailed, getAiConfig } from "@/lib/ai/client";
 import { buildSummaryPrompt, SUMMARY_JSON_SCHEMA } from "./prompt";
 import { checkSummary, hasBlocking, parseSummary } from "./validate";
 import { LANGUAGE_NAME, type Language, type SummaryContent, type SummaryFacts, type SummaryWarning } from "./types";
 
 export type GenerateErrorCode =
-  | "OLLAMA_UNAVAILABLE"
+  | "AI_UNAVAILABLE"
   | "MODEL_NOT_FOUND"
   | "TIMEOUT"
   | "INVALID_MODEL_RESPONSE"
@@ -25,11 +25,11 @@ export class SummaryGenerationError extends Error {
 }
 
 export function summaryModel() {
-  return getOllamaConfig().summaryModel;
+  return getAiConfig().summaryModel;
 }
 
 /**
- * Generate a summary locally via Ollama (nothing leaves this computer) and validate it.
+ * Generate a summary with Gemini and validate it.
  * Throws if the output is unusable or fails any BLOCKING check — such output is never saved.
  * Returns advisory warnings for the nurse to acknowledge.
  */
@@ -41,29 +41,23 @@ export async function generateSummary(
   const model = summaryModel();
   const started = Date.now();
   let raw: string;
+  let usedModel = model;
   try {
-    raw = await ollamaChat({
+    ({ text: raw, model: usedModel } = await aiChatDetailed({
       prompt: buildSummaryPrompt(facts, lang),
-      format: SUMMARY_JSON_SCHEMA,
+      jsonSchema: SUMMARY_JSON_SCHEMA,
       model,
       signal,
-      // Large context: "thinking" builds (like the installed qwen3-vl:4b) reason for thousands of
-      // tokens before answering. Repetition penalty curbs loops in low-resource languages.
-      options: {
-        temperature: 0.2,
-        repeat_penalty: 1.3,
-        num_ctx: Number(process.env.OLLAMA_SUMMARY_NUM_CTX) || 16384,
-        num_predict: 12000,
-      },
-      timeoutMs: Number(process.env.OLLAMA_SUMMARY_TIMEOUT_MS) || 600_000,
-    });
+      temperature: 0.2,
+      timeoutMs: Number(process.env.AI_SUMMARY_TIMEOUT_MS) || 120_000,
+    }));
   } catch (e) {
-    if (e instanceof OllamaError) {
+    if (e instanceof AiError) {
       const map = {
-        unavailable: ["OLLAMA_UNAVAILABLE", "The local AI service (Ollama) is not running. Start Ollama and try again."],
-        model_not_found: ["MODEL_NOT_FOUND", `The summary model "${model}" is not installed in Ollama.`],
-        timeout: ["TIMEOUT", "The local AI took too long. Please try again."],
-        bad_response: ["INVALID_MODEL_RESPONSE", `The local AI did not return a usable ${LANGUAGE_NAME[lang]} summary. Please try again.`],
+        unavailable: ["AI_UNAVAILABLE", "The AI service is not reachable right now. Please try again."],
+        model_not_found: ["MODEL_NOT_FOUND", `The summary model "${model}" is not available. Check GEMINI_SUMMARY_MODEL.`],
+        timeout: ["TIMEOUT", "The AI took too long. Please try again."],
+        bad_response: ["INVALID_MODEL_RESPONSE", `The AI did not return a usable ${LANGUAGE_NAME[lang]} summary. Please try again.`],
       } as const;
       const [code, msg] = map[e.kind];
       throw new SummaryGenerationError(code, msg);
@@ -73,8 +67,8 @@ export async function generateSummary(
   const parsed = parseSummary(raw);
   if (!parsed.ok) {
     throw parsed.reason === "degenerate"
-      ? new SummaryGenerationError("POOR_LANGUAGE_OUTPUT", `The local AI produced repetitive, unusable ${LANGUAGE_NAME[lang]} text. Nothing was saved. Try again, or use a model with better support for this language.`)
-      : new SummaryGenerationError("INVALID_MODEL_RESPONSE", `The local AI could not produce a readable ${LANGUAGE_NAME[lang]} summary. Nothing was saved. Please try again.`);
+      ? new SummaryGenerationError("POOR_LANGUAGE_OUTPUT", `The AI produced repetitive, unusable ${LANGUAGE_NAME[lang]} text. Nothing was saved. Try again, or use a model with better support for this language.`)
+      : new SummaryGenerationError("INVALID_MODEL_RESPONSE", `The AI could not produce a readable ${LANGUAGE_NAME[lang]} summary. Nothing was saved. Please try again.`);
   }
   const warnings = checkSummary(parsed.content, facts, lang);
   if (hasBlocking(warnings)) {
@@ -84,5 +78,5 @@ export async function generateSummary(
       warnings.filter((w) => w.blocking)
     );
   }
-  return { content: parsed.content, warnings, model, seconds: Math.round((Date.now() - started) / 1000) };
+  return { content: parsed.content, warnings, model: usedModel, seconds: Math.round((Date.now() - started) / 1000) };
 }

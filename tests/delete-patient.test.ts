@@ -7,14 +7,13 @@ import { readdir, readFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import { withTempDb } from "./helpers/temp-db";
 import { defaultFileOps, PrismaStore } from "../src/lib/store/prisma-store";
-import { documentsRoot } from "../src/lib/files/storage";
 import { fixtureTest } from "./fixtures/nonclinical-rules";
 import type { Db } from "../src/lib/db/client";
 
 const PNG = path.join(process.cwd(), "tests", "fixtures", "synthetic-cbc.png");
 
 async function setup(prisma: Db, phcId = "demo-phc") {
-  const u = await prisma.nurseUser.create({ data: { email: `${randomUUID()}@test.local`, fullName: "Test Nurse", phcId, passwordHash: "scrypt$x" } });
+  const u = await prisma.nurseUser.create({ data: { id: randomUUID(), email: `${randomUUID()}@test.local`, fullName: "Test Nurse", phcId } });
   return { user: u, store: new PrismaStore(prisma, { userId: u.id, fullName: u.fullName, phcId }) };
 }
 const link = (patient_id: string) =>
@@ -64,7 +63,9 @@ async function countFor(prisma: Db, patientId: string, reportIds: string[]) {
   ]);
   return { patients, reports, tests, verifications, classifications, results, reviews, summaries, events, shares };
 }
+const documentsRoot = () => process.env.DOCUMENTS_DIR!;
 const docFile = (rel: string) => path.join(documentsRoot(), rel);
+const filesUnder = async (d: string): Promise<string[]> => (existsSync(d) ? (await readdir(d, { recursive: true, withFileTypes: true })).filter((e) => e.isFile()).map((e) => e.name) : []);
 
 test("deletes the patient, all reports, results, history and documents — and nothing of another patient", () =>
   withTempDb(async (prisma) => {
@@ -82,8 +83,8 @@ test("deletes the patient, all reports, results, history and documents — and n
 
     assert.deepEqual(await countFor(prisma, a.p.patient_id, aIds), { patients: 0, reports: 0, tests: 0, verifications: 0, classifications: 0, results: 0, reviews: 0, summaries: 0, events: 0, shares: 0 });
     assert.ok(aDocs.every((d) => !existsSync(docFile(d))), "documents removed");
-    assert.ok(!existsSync(path.join(documentsRoot(), a.p.patient_id)), "patient folder removed");
-    assert.deepEqual(await readdir(path.join(documentsRoot(), ".trash")), [], "trash emptied");
+    assert.deepEqual(await filesUnder(path.join(documentsRoot(), a.p.patient_id)), [], "patient folder empty");
+    assert.deepEqual(await filesUnder(path.join(documentsRoot(), "trash")), [], "trash emptied");
 
     // Other patient untouched (records + readable documents).
     const bAfter = await countFor(prisma, b.p.patient_id, [b.r1.report_id, b.r2.report_id]);

@@ -1,8 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateId, mapDbError, sortReports } from "../src/lib/store/mappers";
-import { documentPath, resolveSafe, sniffMime } from "../src/lib/files/storage";
-import { hashPassword, verifyPassword } from "../src/lib/auth/password";
+import { documentPath, readDocument, sniffMime } from "../src/lib/files/storage";
 
 test("IDs keep the original format", () => {
   for (let i = 0; i < 200; i++) {
@@ -11,12 +10,12 @@ test("IDs keep the original format", () => {
   }
 });
 
-test("document paths: built only from validated IDs; traversal rejected", () => {
+test("document paths: built only from validated IDs; traversal rejected", async () => {
   assert.equal(documentPath("P-KFPZ48XV", "R-Y7SA6ZKB", "image/png"), "P-KFPZ48XV/R-Y7SA6ZKB.png");
   assert.throws(() => documentPath("../etc", "R-Y7SA6ZKB", "image/png"));
   assert.throws(() => documentPath("P-KFPZ48XV", "R-Y7SA6ZKB", "text/html"));
   for (const bad of ["../store.json", "P-KFPZ48XV/../../x.png", "P-KFPZ48XV\\R-Y7SA6ZKB.png", "/etc/passwd", "P-KFPZ48XV/R-Y7SA6ZKB.exe"]) {
-    assert.throws(() => resolveSafe(bad), bad);
+    await assert.rejects(() => readDocument(bad), bad);
   }
 });
 
@@ -27,21 +26,10 @@ test("file type comes from the bytes, not the browser", () => {
   assert.equal(sniffMime(new TextEncoder().encode("<html>")), null);
 });
 
-test("passwords are hashed (scrypt) and verified; plaintext never stored", async () => {
-  const pw = "synthetic-test-password-1";
-  const h = await hashPassword(pw);
-  assert.match(h, /^scrypt\$65536\$8\$1\$/);
-  assert.ok(!h.includes(pw));
-  assert.equal(await verifyPassword(pw, h), true);
-  assert.equal(await verifyPassword("wrong-password-123", h), false);
-  assert.notEqual(await hashPassword(pw), h); // random salt
-  await assert.rejects(hashPassword("short"));
-});
-
 test("database errors become nurse-safe codes", () => {
   assert.equal(mapDbError({ code: "P2021", message: "table does not exist" }).code, "NOT_CONFIGURED");
-  assert.equal(mapDbError({ message: "no such table: Patient" }).code, "NOT_CONFIGURED");
-  assert.equal(mapDbError({ message: "SQLITE_CANTOPEN: unable to open database file" }).code, "DB_UNAVAILABLE");
+  assert.equal(mapDbError({ message: 'relation "Patient" does not exist' }).code, "NOT_CONFIGURED");
+  assert.equal(mapDbError({ message: "connect ECONNREFUSED 127.0.0.1:5432" }).code, "DB_UNAVAILABLE");
   assert.equal(mapDbError({ code: "P2002", meta: { target: ["documentSha256"] } }).code, "DUPLICATE_REPORT");
   assert.equal(mapDbError({ code: "P2025" }).code, "NOT_FOUND");
 });

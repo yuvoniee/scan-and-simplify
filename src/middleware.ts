@@ -1,16 +1,31 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { createServerClient } from "@supabase/ssr";
 
 /**
- * First line of defence: no session cookie → pages redirect to /login, APIs get 401.
- * The session itself is validated against the database on the server for every
- * page (app layout) and API route (getStore / requireApiNurse).
+ * Refreshes the Supabase session cookie on every request, then:
+ * no signed-in user → pages redirect to /login, APIs get 401.
+ * Each page and API route still checks the nurse's profile on the server (getNurseState).
  */
-const SESSION_COOKIE = "sas_session";
+const PUBLIC = ["/login", "/forgot-password", "/auth/callback"];
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
+  let response = NextResponse.next({ request });
+  const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll: (list) => {
+        list.forEach(({ name, value }) => request.cookies.set(name, value));
+        response = NextResponse.next({ request });
+        list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+      },
+    },
+  });
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
   const path = request.nextUrl.pathname;
-  if (path === "/login") return NextResponse.next();
-  if (request.cookies.get(SESSION_COOKIE)?.value) return NextResponse.next();
+  if (user || PUBLIC.some((p) => path === p || path.startsWith(p + "/"))) return response;
 
   if (path.startsWith("/api/")) {
     return NextResponse.json({ ok: false, code: "UNAUTHENTICATED", message: "Please sign in." }, { status: 401 });
@@ -21,5 +36,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|ico|webp)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\.(?:png|jpg|jpeg|svg|ico|webp)$).*)"],
 };

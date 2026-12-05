@@ -11,7 +11,7 @@ import { summaryModel } from "@/lib/summary/generate";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-export const maxDuration = 300;
+export const maxDuration = 120;
 type Ctx = { params: Promise<{ id: string }> };
 
 /** All summary revisions for the report, with current safety warnings per draft. */
@@ -26,7 +26,7 @@ export async function GET(_req: Request, { params }: Ctx) {
   }
 }
 
-/** Generate a new draft with the local model (Ollama). */
+/** Generate a new draft with Gemini. */
 export async function POST(req: Request, { params }: Ctx) {
   const { id } = await params;
   const body = z.object({ language: z.enum(LANGUAGES), mode: z.enum(["template", "ai"]).default("template") }).safeParse(await readJson(req));
@@ -39,7 +39,7 @@ export async function POST(req: Request, { params }: Ctx) {
     if (e instanceof Error && e.name === "SummaryGenerationError") {
       const err = e as SummaryGenerationError;
       console.warn(`[summaries:generate] ${err.code}`); // code only — never report content
-      const status = { OLLAMA_UNAVAILABLE: 503, MODEL_NOT_FOUND: 503, TIMEOUT: 504, LANGUAGE_NOT_SUPPORTED: 422, FAILED_SAFETY_CHECKS: 502, INVALID_MODEL_RESPONSE: 502, POOR_LANGUAGE_OUTPUT: 502 }[err.code];
+      const status = { AI_UNAVAILABLE: 503, MODEL_NOT_FOUND: 503, TIMEOUT: 504, LANGUAGE_NOT_SUPPORTED: 422, FAILED_SAFETY_CHECKS: 502, INVALID_MODEL_RESPONSE: 502, POOR_LANGUAGE_OUTPUT: 502 }[err.code];
       return apiError(status, err.code, err.message, err.issues.length ? err.issues : undefined);
     }
     return handleStoreError(e, "summaries:generate");

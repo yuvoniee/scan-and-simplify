@@ -1,5 +1,5 @@
-// Scan & Simplify — LOCAL DEMONSTRATION database (SQLite via Prisma).
-// Not for real patient records or multi-user clinical deployment.
+// Scan & Simplify — Supabase Postgres via Prisma (server-side only; RLS on, no policies).
+// Pilot: synthetic test data only until the clinical and legal review is done.
 // Identity rules: patient_id is the key; phone is NOT unique (families share numbers);
 // patients are never merged automatically.
 
@@ -9,36 +9,20 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
 }
 
 // ---------------------------------------------------------------- staff & auth
 
 model NurseUser {
-  id           String   @id @default(uuid())
-  email        String   @unique
-  fullName     String
-  role         String   @default("nurse") // "nurse" | "clinical_admin"
-  phcId        String   @default("demo-phc")
-  passwordHash String // scrypt; never plaintext
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  sessions Session[]
-}
-
-model Session {
-  id         String   @id // SHA-256 of the session token (raw token only lives in the cookie)
-  userId     String
-  createdAt  DateTime @default(now())
-  expiresAt  DateTime
-  lastSeenAt DateTime @default(now())
-
-  user NurseUser @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@index([expiresAt])
+  id        String   @id // = Supabase auth.users.id (sign-in is handled by Supabase Auth)
+  email     String   @unique
+  fullName  String
+  role      String   @default("nurse") // "nurse" | "clinical_admin"
+  phcId     String   @default("demo-phc")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // ---------------------------------------------------------------- patients & reports

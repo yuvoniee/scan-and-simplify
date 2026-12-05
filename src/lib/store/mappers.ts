@@ -170,13 +170,14 @@ export function sortReports<T extends { report_date: string | null; uploaded_at:
 
 /** Translate a Prisma / SQLite error into a nurse-safe StoreError. */
 export function mapDbError(e: unknown, fallback = "The database request failed."): StoreError {
+  if (process.env.DEBUG_DB_ERRORS) console.error("[db-debug]", JSON.stringify({ code: (e as { code?: string }).code, msg: (e as Error)?.message?.split(/\r?\n/).filter(Boolean).slice(-4) }));
   const err = e as { code?: string; message?: string; name?: string; meta?: { target?: unknown } };
   const msg = err?.message ?? "";
-  if (err?.code === "P2021" || /no such table/i.test(msg)) {
+  if (err?.code === "P2021" || /no such table|relation .* does not exist/i.test(msg)) {
     return new StoreError("NOT_CONFIGURED", "The database is not set up. Run: npm run db:migrate");
   }
-  if (/SQLITE_CANTOPEN|unable to open database|SQLITE_BUSY|database is locked/i.test(msg) || err?.name === "PrismaClientInitializationError") {
-    return new StoreError("DB_UNAVAILABLE", "The local database could not be opened. Please try again.");
+  if (/ECONNREFUSED|ETIMEDOUT|ENOTFOUND|Connection terminated|too many clients|max clients reached|EMAXCONN|password authentication failed/i.test(msg) || ["P1001", "P1002", "P1017"].includes(err?.code ?? "") || err?.name === "PrismaClientInitializationError") {
+    return new StoreError("DB_UNAVAILABLE", "The database could not be reached. Please try again.");
   }
   if (err?.code === "P2002") {
     const target = JSON.stringify(err.meta?.target ?? "") + msg;

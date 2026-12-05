@@ -2,9 +2,9 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db/client";
-import { readSession } from "@/lib/auth/session";
+import { supabaseServer } from "@/lib/supabase/server";
 
-/** LOCAL DEMONSTRATION authentication — not production healthcare authentication. */
+/** Sign-in by Supabase Auth; the nurse profile (PHC, role, active) lives in NurseUser, keyed by the auth user id. */
 
 export const PHC_NAME = process.env.PHC_NAME || "Demo PHC (synthetic data)";
 
@@ -27,7 +27,11 @@ export type NurseState =
 export const getNurseState = cache(async (): Promise<NurseState> => {
   let user;
   try {
-    user = await readSession(db());
+    const { data } = await (await supabaseServer()).auth.getUser();
+    if (!data.user) return { status: "signed_out" };
+    user = await db().nurseUser.findUnique({ where: { id: data.user.id } });
+    // Signed in to Supabase but no nurse profile: treat as not allowed.
+    if (!user) return { status: "inactive", email: data.user.email ?? null };
   } catch (e) {
     console.error("[auth] database unavailable", e instanceof Error ? e.message.split("\n")[0] : "");
     return { status: "unavailable" };

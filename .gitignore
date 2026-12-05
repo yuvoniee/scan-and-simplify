@@ -12,3 +12,6 @@ src/generated
 .data*
 *.db
 *.password*.txt
+
+# Tesseract language data downloaded during local OCR tests
+*.traineddata

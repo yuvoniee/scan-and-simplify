@@ -5,7 +5,7 @@ import type { LinkReportInput, Patient, PatientInput, PatientSummary, VerifiedRe
 
 /**
  * Storage abstraction used by pages and API routes.
- * Implementation: SQLite via Prisma (LOCAL DEMONSTRATION), acting as the signed-in nurse.
+ * Implementation: Supabase Postgres via Prisma, acting as the signed-in nurse.
  */
 export interface PatientStore {
   readonly kind: "sqlite";

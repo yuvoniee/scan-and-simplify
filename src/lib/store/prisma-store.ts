@@ -1,5 +1,5 @@
 /**
- * SQLite (Prisma) implementation of PatientStore — LOCAL DEMONSTRATION.
+ * Postgres (Supabase, via Prisma) implementation of PatientStore.
  *
  * SQLite has no row-level security, so access rules
  * are enforced here, in one place:

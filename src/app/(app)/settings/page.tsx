@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Building2, LogOut, ShieldCheck, UserRound } from "lucide-react";
+import { Building2, LogOut, ShieldCheck, UserRound, Users } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -50,7 +50,10 @@ export default async function SettingsPage() {
           <CardContent className="space-y-4">
             <Field id="phc-name" label="PHC name" value={nurse.phcName} />
             <Field id="phc-code" label="PHC code" value={nurse.phcId} />
-            <Button asChild variant="outline"><Link href="/settings/clinical-rules"><ShieldCheck /> Clinical threshold rules</Link></Button>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline"><Link href="/settings/clinical-rules"><ShieldCheck /> Clinical threshold rules</Link></Button>
+              {nurse.role === "clinical_admin" && <Button asChild variant="outline"><Link href="/settings/nurses"><Users /> Nurse accounts</Link></Button>}
+            </div>
           </CardContent>
         </Card>
       </div>
