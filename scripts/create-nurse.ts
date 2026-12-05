@@ -11,11 +11,12 @@
  *
  * Needs DATABASE_URL, NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and APP_URL in .env.local.
  */
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createClient } from "@supabase/supabase-js";
 import { createPrismaClient } from "../src/lib/db/client";
 
-process.loadEnvFile?.(".env.local");
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 function arg(name: string) {
   const i = process.argv.indexOf(`--${name}`);
