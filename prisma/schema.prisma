@@ -1,0 +1,305 @@
+// Scan & Simplify — LOCAL DEMONSTRATION database (SQLite via Prisma).
+// Not for real patient records or multi-user clinical deployment.
+// Identity rules: patient_id is the key; phone is NOT unique (families share numbers);
+// patients are never merged automatically.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ---------------------------------------------------------------- staff & auth
+
+model NurseUser {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  fullName     String
+  role         String   @default("nurse") // "nurse" | "clinical_admin"
+  phcId        String   @default("demo-phc")
+  passwordHash String // scrypt; never plaintext
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions Session[]
+}
+
+model Session {
+  id         String   @id // SHA-256 of the session token (raw token only lives in the cookie)
+  userId     String
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+  lastSeenAt DateTime @default(now())
+
+  user NurseUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ---------------------------------------------------------------- patients & reports
+
+model Patient {
+  patientId   String   @id // "P-XXXXXXXX", stable across migrations
+  phcId       String   @default("demo-phc")
+  fullName    String
+  ageYears    Int?
+  dateOfBirth String? // YYYY-MM-DD
+  gender      String? // female | male | other
+  phone       String? // normalised 10-digit; NOT unique
+  address     String?
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  reports   Report[]
+  summaries ReportSummary[]
+  shares    WhatsAppShareAudit[]
+
+  @@index([phcId, phone])
+  @@index([phcId, fullName])
+}
+
+model Report {
+  reportId            String   @id // "R-XXXXXXXX", stable across migrations
+  patientId           String
+  phcId               String   @default("demo-phc")
+  documentType        String?
+  hospitalOrLab       String?
+  doctorName          String?
+  reportDate          String? // parsed YYYY-MM-DD, only if unambiguous
+  reportDatePrinted   String? // exactly as printed
+  uploadDate          DateTime @default(now())
+  verificationStatus  String   @default("verified")
+  verifiedAt          DateTime @default(now())
+  verifiedById        String?
+  verifiedByName      String
+  importedById        String?
+  legacySource        String? // "local-json" for migrated records
+  documentPath        String?  @unique // relative path inside private storage
+  documentName        String?
+  documentMime        String?
+  documentSize        Int?
+  documentSha256      String?  @unique // same file can't be saved twice
+  submissionId        String   @unique // idempotency key
+  extractedReportData Json // confirmed extraction incl. printed identity & notes
+  createdAt           DateTime @default(now())
+
+  patient         Patient                @relation(fields: [patientId], references: [patientId], onDelete: Restrict)
+  tests           TestResult[]
+  classifications ReportClassification[]
+  verifications   VerificationRecord[]
+  reviews         ReportReview[]
+  summaries       ReportSummary[]
+
+  @@index([patientId, reportDate])
+  @@index([phcId, uploadDate])
+}
+
+model TestResult {
+  id                 String  @id @default(uuid())
+  reportId           String
+  position           Int
+  testName           String?
+  result             String? // as printed, never converted
+  unit               String?
+  referenceRange     String?
+  sourceText         String?
+  confidence         String // "clear" (saved reports are always fully verified)
+  verificationStatus String  @default("verified")
+
+  report Report @relation(fields: [reportId], references: [reportId], onDelete: Cascade)
+
+  @@unique([reportId, position])
+}
+
+/// Who confirmed the extraction and the patient identity, and when.
+model VerificationRecord {
+  id                  String   @id @default(uuid())
+  reportId            String
+  kind                String // "in_app" | "legacy_import"
+  nurseId             String?
+  nurseName           String
+  extractionConfirmed Boolean
+  patientConfirmed    Boolean
+  verifiedAt          DateTime @default(now())
+
+  report Report @relation(fields: [reportId], references: [reportId], onDelete: Cascade)
+
+  @@index([reportId])
+}
+
+// ---------------------------------------------------------------- clinical urgency
+
+/// Clinician-approved thresholds. None ship with the app. Approved versions are immutable.
+model ClinicalRule {
+  ruleId                String
+  version               Int
+  analyteCode           String
+  testNames             Json // string[]
+  units                 Json // string[]
+  ageMinYears           Float?
+  ageMaxYears           Float?
+  sex                   String?
+  criticalLow           Float?
+  criticalHigh          Float?
+  urgentLow             Float?
+  urgentHigh            Float?
+  escalationInstruction String?
+  source                String
+  status                String    @default("draft") // draft | approved | retired
+  effectiveFrom         String // YYYY-MM-DD
+  effectiveTo           String? // exclusive
+  createdById           String
+  createdAt             DateTime  @default(now())
+  approvedById          String?
+  approvedByName        String?
+  approvedAt            DateTime?
+  retiredById           String?
+  retiredAt             DateTime?
+
+  @@id([ruleId, version])
+  @@index([status])
+}
+
+model ClinicalRuleEvent {
+  id       Int      @id @default(autoincrement())
+  ruleId   String
+  version  Int
+  action   String
+  actorId  String?
+  at       DateTime @default(now())
+  snapshot Json
+}
+
+/// Immutable classification snapshot. Latest per report = current; older rows = history.
+model ReportClassification {
+  id                   String   @id @default(uuid())
+  reportId             String
+  overallSeverity      String
+  verificationComplete Boolean
+  thresholdsActive     Boolean
+  ruleset              Json // ["rule@version", …]
+  classification       Json // full snapshot incl. reasons
+  classifiedById       String?
+  classifiedAt         DateTime @default(now())
+
+  report  Report                 @relation(fields: [reportId], references: [reportId], onDelete: Cascade)
+  results ResultClassification[]
+  reviews ReportReview[]
+
+  @@index([reportId, classifiedAt])
+}
+
+model ResultClassification {
+  classificationId String
+  position         Int
+  testName         String?
+  severity         String
+  reason           String
+  ruleId           String?
+  ruleVersion      Int?
+  referenceRange   String?
+  unit             String?
+  verified         Boolean
+
+  classification ReportClassification @relation(fields: [classificationId], references: [id], onDelete: Cascade)
+
+  @@id([classificationId, position])
+}
+
+/// Nurse acknowledgement that a report was reviewed (NOT treated / resolved). Append-only.
+model ReportReview {
+  id               String   @id @default(uuid())
+  reportId         String
+  classificationId String?
+  severityAtReview String
+  reviewedById     String
+  reviewedByName   String
+  reviewedAt       DateTime @default(now())
+
+  report         Report                @relation(fields: [reportId], references: [reportId], onDelete: Cascade)
+  classification ReportClassification? @relation(fields: [classificationId], references: [id])
+
+  @@index([reportId, reviewedAt])
+}
+
+// ---------------------------------------------------------------- summaries & sharing
+
+model ReportSummary {
+  id             String    @id @default(uuid())
+  reportId       String
+  patientId      String
+  language       String // en | kn | hi
+  revision       Int
+  status         String    @default("draft") // draft | approved (approved rows immutable)
+  content        Json
+  facts          Json
+  model          String
+  generatedAt    DateTime
+  edited         Boolean   @default(false)
+  createdById    String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  approvedById   String?
+  approvedByName String?
+  approvedAt     DateTime?
+
+  report  Report                 @relation(fields: [reportId], references: [reportId], onDelete: Cascade)
+  patient Patient                @relation(fields: [patientId], references: [patientId])
+  events  SummaryApprovalEvent[]
+  shares  WhatsAppShareAudit[]
+
+  @@unique([reportId, language, revision])
+}
+
+/// History of every generate / edit / approve / revise action on a summary.
+model SummaryApprovalEvent {
+  id              String   @id @default(uuid())
+  summaryId       String
+  action          String // generated | edited | approved | revised
+  actorId         String
+  actorName       String
+  at              DateTime @default(now())
+  contentSnapshot Json
+
+  summary ReportSummary @relation(fields: [summaryId], references: [id], onDelete: Cascade)
+
+  @@index([summaryId, at])
+}
+
+/// Audit of WhatsApp sharing attempts. The sharing feature itself is NOT implemented yet.
+model WhatsAppShareAudit {
+  id          String   @id @default(uuid())
+  summaryId   String
+  patientId   String
+  sharedById  String
+  phoneMasked String
+  status      String // e.g. "prepared" | "opened" | "failed"
+  createdAt   DateTime @default(now())
+
+  summary ReportSummary @relation(fields: [summaryId], references: [id])
+  patient Patient       @relation(fields: [patientId], references: [patientId])
+
+  @@index([patientId, createdAt])
+}
+
+// ---------------------------------------------------------------- audit
+
+model AuditEvent {
+  id         Int      @id @default(autoincrement())
+  at         DateTime @default(now())
+  actorId    String?
+  actorName  String?
+  action     String // e.g. patient.create, report.save, summary.approve, auth.login
+  entityType String
+  entityId   String
+  details    Json?
+
+  @@index([entityType, entityId])
+  @@index([at])
+}

@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme {
+  --color-teal-950: #0B2725;
+  --color-teal-900: #123C3A;
+  --color-teal-800: #1B4F4C;
+  --color-teal-700: #25625E;
+  --color-teal-100: #D5E5E2;
+  --color-sage-50: #F2F7F3;
+  --color-sage-100: #E8F0E9;
+  --color-sage-200: #D3E1D5;
+  --color-ivory: #F8F7F2;
+  --color-amber-500: #D7A85C;
+  --color-amber-700: #8A6420;
+  --color-amber-50: #FBF3E4;
+  --color-coral-500: #C85C54;
+  --color-coral-700: #9E3F38;
+  --color-coral-50: #FBEDEB;
+  --color-ink: #1C2826;
+  --color-muted: #5C6B68;
+  --color-line: #E3E6DF;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+
+  --shadow-card: 0 1px 2px rgb(18 60 58 / 0.04), 0 4px 16px -4px rgb(18 60 58 / 0.06);
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.25rem;
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--color-ivory);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-teal-700);
+    outline-offset: 2px;
+  }
+}

@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+.env
+.env*.local
+next-env.d.ts
+*.tsbuildinfo
+
+src/generated
+
+# local data (normally outside the project; ignored if SAS_DATA_DIR points here)
+.data*
+*.db
+*.password*.txt
