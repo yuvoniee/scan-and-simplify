@@ -40,6 +40,30 @@ checked by a nurse before anything is saved — and writes a plain-language summ
 | 👩‍⚕️ **Admin & sign-up** | Nurses request an account; a clinical admin approves it. |
 | 🌗 **Dark mode & 3-language UI** | Comfortable at night, usable in the nurse's own language. |
 
+## 📸 Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/dashboard.png" alt="Dashboard with clinical review" width="100%">
+  <br><sub><b>Dashboard</b>: greeting, scan shortcut and rule-based clinical review</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/report.png" alt="Verified report"><br><sub><b>Report</b>: every value checked against the printed range</sub></td>
+    <td width="50%"><img src="docs/screenshots/patient.png" alt="Patient record"><br><sub><b>Patient record</b>: details and report history</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="30%" align="center"><img src="docs/screenshots/mobile-dashboard.png" alt="Mobile dashboard"><br><sub><b>Mobile</b></sub></td>
+    <td width="30%" align="center"><img src="docs/screenshots/mobile-scan.png" alt="Mobile scan screen"><br><sub><b>Scan</b>: photo → AI → nurse check</sub></td>
+    <td width="40%" align="center"><img src="docs/screenshots/dashboard-dark.png" alt="Dark mode"><br><sub><b>Dark mode</b></sub></td>
+  </tr>
+</table>
+
+<sub>All data shown is synthetic.</sub>
+
 ## 🧰 Tech stack
 
 | Layer | Technology |
