@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ChevronRight, FileCheck2, FileScan, ScanLine, UserPlus, Users } from "lucide-react";
+import { CalendarClock, ChevronRight, FileCheck2, FileScan, ScanLine, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar } from "@/components/ui/avatar";
@@ -13,6 +13,7 @@ import { viewReport } from "@/lib/clinical/view";
 import { isRuleInForce } from "@/lib/clinical/engine";
 import { ClinicalReview } from "@/components/clinical/clinical-review";
 import { formatDate, formatTime } from "@/lib/utils";
+import { followUps } from "@/lib/clinical/follow-up";
 
 export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -34,6 +35,7 @@ export default async function DashboardPage() {
   const byId = new Map(patients.map((p) => [p.patient_id, p]));
   const firstName = nurse.fullName.replace(/\(.*?\)/g, "").trim().split(/\s+/)[0];
   const views = reports.map((r) => viewReport(r, byId.get(r.patient_id), rules));
+  const followUpDue = followUps(views, patients).filter((f) => f.daysOverdue >= 0).length;
   const thresholdsActive = rules.some((r) => isRuleInForce(r, new Date().toISOString().slice(0, 10)));
 
   return (
@@ -54,6 +56,14 @@ export default async function DashboardPage() {
         </div>
         <div aria-hidden className="absolute -right-20 -top-20 size-64 rounded-full border-[36px] border-teal-800/60" />
       </section>
+
+      {followUpDue > 0 && (
+        <Link href="/follow-up" className="mb-6 flex items-center gap-3 rounded-2xl border border-out-600/40 bg-out-25 px-4 py-3 text-out-800 hover:bg-out-50">
+          <CalendarClock className="size-5 shrink-0" />
+          <span className="flex-1 text-sm"><strong className="font-semibold">{followUpDue} {followUpDue === 1 ? "patient is" : "patients are"} due for a recheck.</strong> Call or send a reminder.</span>
+          <ChevronRight className="size-4" />
+        </Link>
+      )}
 
       <ClinicalReview views={views} patientName={(id) => byId.get(id)?.full_name ?? id} thresholdsActive={thresholdsActive} />
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Building2, LogOut, Palette, ShieldCheck, UserRound, Users } from "lucide-react";
 import { ThemeSwitch } from "@/components/theme-switch";
+import { LanguageSwitch } from "@/components/language-switch";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -64,7 +65,13 @@ export default async function SettingsPage() {
               <div><CardTitle>Appearance</CardTitle><CardDescription>Saved on this device. &quot;System&quot; follows your phone or computer setting.</CardDescription></div>
             </div>
           </CardHeader>
-          <CardContent><ThemeSwitch /></CardContent>
+          <CardContent className="space-y-4">
+            <ThemeSwitch />
+            <div>
+              <p className="mb-2 text-sm font-medium text-teal-900">App language</p>
+              <LanguageSwitch />
+            </div>
+          </CardContent>
         </Card>
       </div>
     </>

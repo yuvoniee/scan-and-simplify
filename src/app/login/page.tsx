@@ -7,6 +7,7 @@ import { LoginForm } from "./login-form";
 import { signOut } from "./actions";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { LanguageSwitch } from "@/components/language-switch";
 
 export const metadata: Metadata = { title: "Sign in" };
 export const dynamic = "force-dynamic";
@@ -42,7 +43,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
       <section className="flex items-center justify-center px-5 py-12 sm:px-10">
         <div className="w-full max-w-sm">
-          <Logo className="mb-10 lg:hidden" />
+          <Logo className="mb-6 lg:hidden" />
+          <div className="mb-8"><LanguageSwitch compact /></div>
           {state.status === "inactive" ? (
             <>
               <h2 className="font-display text-3xl text-teal-900">Account deactivated</h2>

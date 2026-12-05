@@ -28,6 +28,8 @@ import { KeyResults, SeverityBadge } from "@/components/clinical/severity";
 import { DeletePatientButton } from "@/components/patients/delete-patient";
 import { OVERALL_TEXT } from "@/lib/clinical/engine";
 import { formatDate } from "@/lib/utils";
+import { buildTrends } from "@/lib/clinical/trends";
+import { TrendsCard } from "@/components/clinical/trends";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> };
@@ -47,6 +49,7 @@ export default async function PatientProfilePage({ params, searchParams }: Props
   const [reports, rules] = await Promise.all([store.listReports(id), store.getApprovedRules()]);
   const views = reports.map((r) => viewReport(r, patient, rules));
   const needReview = views.filter((v) => v.needsReview).length;
+  const trends = buildTrends(views);
 
   const details = [
     { icon: Fingerprint, label: "Patient ID", value: patient.patient_id, mono: true },
@@ -105,6 +108,8 @@ export default async function PatientProfilePage({ params, searchParams }: Props
           ))}
         </dl>
       </Card>
+
+      <TrendsCard series={trends} />
 
       <Card>
         <CardHeader>

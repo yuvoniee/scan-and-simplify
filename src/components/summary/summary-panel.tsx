@@ -9,6 +9,7 @@ import { SECTION_TITLE } from "@/lib/summary/i18n";
 import { LANGUAGE_NAME, LANGUAGES, SECTION_KEYS, type Language, type ReportSummary, type SummaryContent, type SummaryWarning } from "@/lib/summary/types";
 import { cn, formatDate, formatTime } from "@/lib/utils";
 import { SummaryPreview } from "./summary-preview";
+import { ReadAloud } from "./read-aloud";
 import { TranslatedSummary } from "./translated-summary";
 import { ShareWhatsApp } from "./share-whatsapp";
 
@@ -255,6 +256,11 @@ export function SummaryPanel({
             <div className={cn("rounded-2xl border p-5", current.status === "approved" ? "border-teal-700/25 bg-surface" : "border-dashed border-amber-500/50 bg-paper")}>
               {current.status === "draft" && <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-amber-700">Draft preview — not approved</p>}
               <SummaryPreview language={language} content={shown} facts={current.facts} />
+              {current.status === "approved" && (
+                <div className="mt-4 border-t border-line pt-4">
+                  <ReadAloud content={shown} language={language} />
+                </div>
+              )}
             </div>
           )
         )}

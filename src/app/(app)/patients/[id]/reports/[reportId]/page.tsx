@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { ArrowLeft, FileX, ShieldCheck } from "lucide-react";
+import { ArrowLeft, FileX, Send, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DemoBanner } from "@/components/layout/demo-banner";
@@ -46,6 +47,9 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ i
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <h1 className="font-display text-2xl text-teal-900 sm:text-3xl">{report.document_type ?? "Medical report"}</h1>
         <Badge tone="success"><ShieldCheck className="size-3" /> Nurse verified</Badge>
+        <Button asChild variant="outline" size="sm" className="ml-auto">
+          <Link href={`/patients/${patient.patient_id}/reports/${report.report_id}/referral`}><Send /> Referral letter</Link>
+        </Button>
       </div>
 
       <div className="mb-6 space-y-4">

@@ -17,9 +17,9 @@ export function AppShell({ children, nurse }: { children: React.ReactNode; nurse
   const pathname = usePathname();
 
   return (
-    <div className="min-h-dvh lg:pl-72">
+    <div className="min-h-dvh lg:pl-72 print:pl-0">
       {/* Desktop sidebar */}
-      <aside className="brand fixed inset-y-0 left-0 z-30 hidden w-72 flex-col bg-teal-900 text-ivory lg:flex">
+      <aside className="brand fixed inset-y-0 left-0 z-30 hidden w-72 flex-col bg-teal-900 text-ivory lg:flex print:hidden">
         <div className="px-6 pb-6 pt-7">
           <Logo light />
         </div>
@@ -68,22 +68,22 @@ export function AppShell({ children, nurse }: { children: React.ReactNode; nurse
       </aside>
 
       {/* Mobile / tablet top bar */}
-      <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-line bg-ivory/90 px-4 backdrop-blur sm:px-6 lg:hidden">
+      <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-line bg-ivory/90 px-4 backdrop-blur sm:px-6 lg:hidden print:hidden">
         <Logo />
         <Link href="/settings" aria-label="Profile and settings">
           <Avatar name={nurse.fullName} className="size-9" />
         </Link>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-10">{children}</main>
+      <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-10 print:max-w-none print:p-0">{children}</main>
 
       {/* Mobile / tablet bottom navigation */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden print:hidden"
       >
         <ul className="mx-auto grid max-w-lg grid-cols-5">
-          {navItems.map((item) => {
+          {navItems.filter((item) => !item.desktopOnly).map((item) => {
             const active = isActive(pathname, item.href);
             const isScan = item.href === "/scan";
             return (
