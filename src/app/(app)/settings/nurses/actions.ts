@@ -79,11 +79,24 @@ export async function setNurseActive(form: FormData): Promise<void> {
   if (id === admin.userId && !active) throw new Error("You cannot deactivate your own account.");
   const target = await db().nurseUser.findUnique({ where: { id } });
   if (!target || target.phcId !== admin.phcId) throw new Error("Nurse not found.");
-  await db().nurseUser.update({ where: { id }, data: { isActive: active } });
+  // Activating a self-registered account is its approval.
+  await db().nurseUser.update({ where: { id }, data: active ? { isActive: true, pendingApproval: false } : { isActive: false } });
   if (!active) {
     // Ends any open sessions too (tokens stop refreshing); the profile check already blocks access.
     await supabaseAdmin().auth.admin.signOut(id).catch(() => {});
   }
-  await audit(admin, active ? "nurse.activate" : "nurse.deactivate", id);
+  await audit(admin, active ? (target.pendingApproval ? "nurse.approve" : "nurse.activate") : "nurse.deactivate", id);
+  revalidatePath("/settings/nurses");
+}
+
+/** Turn down a self-registration: removes the waiting account completely (it never had access). */
+export async function rejectNurse(form: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  const id = String(form.get("id") ?? "");
+  const target = await db().nurseUser.findUnique({ where: { id } });
+  if (!target || target.phcId !== admin.phcId || !target.pendingApproval) throw new Error("Request not found.");
+  await db().nurseUser.delete({ where: { id } });
+  await supabaseAdmin().auth.admin.deleteUser(id).catch(() => {});
+  await audit(admin, "nurse.reject", id);
   revalidatePath("/settings/nurses");
 }

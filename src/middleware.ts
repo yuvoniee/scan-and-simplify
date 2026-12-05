@@ -6,7 +6,7 @@ import { createServerClient } from "@supabase/ssr";
  * no signed-in user → pages redirect to /login, APIs get 401.
  * Each page and API route still checks the nurse's profile on the server (getNurseState).
  */
-const PUBLIC = ["/login", "/forgot-password", "/auth/callback"];
+const PUBLIC = ["/login", "/sign-up", "/forgot-password", "/auth/callback"];
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });

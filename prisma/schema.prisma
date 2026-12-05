@@ -21,6 +21,8 @@ model NurseUser {
   role      String   @default("nurse") // "nurse" | "clinical_admin"
   phcId     String   @default("demo-phc")
   isActive  Boolean  @default(true)
+  /// Self-registered and waiting for a clinical admin to approve (cannot sign in until then).
+  pendingApproval Boolean @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

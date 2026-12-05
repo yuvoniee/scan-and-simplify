@@ -47,9 +47,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <div className="mb-8"><LanguageSwitch compact /></div>
           {state.status === "inactive" ? (
             <>
-              <h2 className="font-display text-3xl text-teal-900">Account deactivated</h2>
+              <h2 className="font-display text-3xl text-teal-900">{state.pending ? "Waiting for approval" : "Account deactivated"}</h2>
               <p className="mt-2 text-[15px] text-muted">
-                This account{state.email ? ` (${state.email})` : ""} has been deactivated. Ask your administrator.
+                This account{state.email ? ` (${state.email})` : ""} {state.pending ? "is waiting for your administrator to approve it." : "has been deactivated. Ask your administrator."}
               </p>
               <form action={signOut} className="mt-6">
                 <Button type="submit" variant="outline" size="lg" className="w-full">Sign out</Button>
@@ -66,7 +66,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               )}
               <LoginForm next={sp.next} />
               <Link href="/forgot-password" className="mt-4 inline-block text-sm text-teal-800 underline">Forgot password?</Link>
-              <p className="mt-6 text-xs text-muted">Pilot system — synthetic test data only. Accounts are created by an administrator; there is no public sign-up.</p>
+              <p className="mt-6 text-center text-sm text-muted">
+                New here? <Link href="/sign-up" className="font-medium text-teal-900 underline">Create an account</Link>
+              </p>
+              <p className="mt-4 text-xs text-muted">Pilot system — synthetic test data only. New accounts need an administrator&apos;s approval.</p>
             </>
           )}
         </div>

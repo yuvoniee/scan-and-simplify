@@ -43,6 +43,7 @@ export async function signIn(_prev: LoginState, form: FormData): Promise<LoginSt
   if (!nurse || !nurse.isActive) {
     await supabase.auth.signOut();
     await audit("auth.login_failed", data.user.id);
+    if (nurse?.pendingApproval) return { error: "Your account is waiting for your administrator's approval." };
     return { error: "This account is not active. Ask your administrator." };
   }
   await audit("auth.login", nurse.id, nurse);

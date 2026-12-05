@@ -20,7 +20,7 @@ export interface Nurse {
 export type NurseState =
   | { status: "signed_out" }
   | { status: "unavailable" }
-  | { status: "inactive"; email: string | null }
+  | { status: "inactive"; email: string | null; pending?: boolean }
   | { status: "active"; nurse: Nurse };
 
 /** Current nurse for this request (memoised per request). */
@@ -37,7 +37,7 @@ export const getNurseState = cache(async (): Promise<NurseState> => {
     return { status: "unavailable" };
   }
   if (!user) return { status: "signed_out" };
-  if (!user.isActive) return { status: "inactive", email: user.email };
+  if (!user.isActive) return { status: "inactive", email: user.email, pending: user.pendingApproval };
   return {
     status: "active",
     nurse: {
