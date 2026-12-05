@@ -35,7 +35,7 @@ export function UploadDropzone({ onFile }: { onFile: (file: File) => void }) {
         dragging ? "border-teal-700 bg-sage-100" : "border-sage-200 bg-sage-50"
       )}
     >
-      <div className="mb-4 flex size-16 items-center justify-center rounded-2xl bg-white text-teal-900 shadow-card">
+      <div className="mb-4 flex size-16 items-center justify-center rounded-2xl bg-surface text-teal-900 shadow-card">
         <FileImage className="size-7" />
       </div>
       <p className="text-lg font-semibold text-teal-900">Capture or upload a report</p>

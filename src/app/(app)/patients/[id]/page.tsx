@@ -126,7 +126,7 @@ export default async function PatientProfilePage({ params, searchParams }: Props
             <ol className="relative space-y-4 border-l border-line pl-6">
               {views.map(({ report: r, classification: c, needsReview, reviewed }) => (
                 <li key={r.report_id} className="relative">
-                  <span className="absolute -left-[31px] top-5 size-3 rounded-full bg-teal-900 ring-4 ring-white" />
+                  <span className="absolute -left-[31px] top-5 size-3 rounded-full bg-teal-900 ring-4 ring-surface" />
                   <div className="rounded-xl border border-line p-4">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>

@@ -45,7 +45,7 @@ function toPayload(v: PatientFormValues) {
 }
 
 const inputCls =
-  "h-12 w-full rounded-xl border border-line bg-white px-4 text-[15px] text-ink placeholder:text-muted/70 focus:border-teal-700 focus:outline-none focus:ring-4 focus:ring-teal-100";
+  "h-12 w-full rounded-xl border border-line bg-surface px-4 text-[15px] text-ink placeholder:text-muted/70 focus:border-teal-700 focus:outline-none focus:ring-4 focus:ring-teal-100";
 
 function FieldShell({
   label,
@@ -266,7 +266,7 @@ export function PatientForm({
               </Card>
             )}
             {phoneSharers.length > 0 && (
-              <div className="flex gap-3 rounded-xl border border-line bg-white p-4 text-sm text-ink">
+              <div className="flex gap-3 rounded-xl border border-line bg-surface p-4 text-sm text-ink">
                 <Users className="mt-0.5 size-4 shrink-0 text-teal-700" />
                 <p>
                   This phone number is also recorded for {phoneSharers.length} other {phoneSharers.length === 1 ? "patient" : "patients"} (
@@ -304,7 +304,7 @@ export function PatientForm({
             <div role="radiogroup" aria-label="Age or date of birth" className="mb-2 inline-flex rounded-xl bg-sage-100 p-1">
               {(["age", "dob"] as const).map((m) => (
                 <button key={m} type="button" role="radio" aria-checked={values.age_mode === m} onClick={() => set("age_mode", m)}
-                  className={cn("h-9 rounded-lg px-3 text-sm font-medium", values.age_mode === m ? "bg-white text-teal-900 shadow-sm" : "text-muted")}>
+                  className={cn("h-9 rounded-lg px-3 text-sm font-medium", values.age_mode === m ? "bg-surface text-teal-900 shadow-sm" : "text-muted")}>
                   {m === "age" ? "Age" : "Date of birth"}
                 </button>
               ))}
@@ -324,7 +324,7 @@ export function PatientForm({
             <div role="radiogroup" aria-label="Gender" className="grid grid-cols-3 gap-2">
               {GENDERS.map((g) => (
                 <button key={g} type="button" role="radio" aria-checked={values.gender === g} onClick={() => set("gender", values.gender === g ? "" : g)}
-                  className={cn("h-12 rounded-xl border text-[15px] font-medium", values.gender === g ? "border-teal-900 bg-teal-900 text-ivory" : "border-line bg-white text-teal-900 hover:bg-sage-50")}>
+                  className={cn("h-12 rounded-xl border text-[15px] font-medium", values.gender === g ? "border-teal-900 bg-teal-900 text-ivory" : "border-line bg-surface text-teal-900 hover:bg-sage-50")}>
                   {GENDER_LABEL[g]}
                 </button>
               ))}

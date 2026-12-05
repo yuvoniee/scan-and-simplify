@@ -192,7 +192,7 @@ export function IdentifyPatient({
                     placeholder="Name, phone or Patient ID"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    className="h-12 w-full rounded-xl border border-line bg-white pl-12 pr-4 text-[15px] focus:border-teal-700 focus:outline-none focus:ring-4 focus:ring-teal-100"
+                    className="h-12 w-full rounded-xl border border-line bg-surface pl-12 pr-4 text-[15px] focus:border-teal-700 focus:outline-none focus:ring-4 focus:ring-teal-100"
                   />
                 </div>
                 <Button type="submit" size="lg" disabled={searching}>{searching ? <Loader2 className="animate-spin" /> : <UserSearch />} Search</Button>
@@ -211,7 +211,7 @@ export function IdentifyPatient({
             </CardContent>
           </Card>
 
-          <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-sage-200 bg-white p-6 text-center">
+          <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-sage-200 bg-surface p-6 text-center">
             <p className="text-[15px] text-ink">Not registered yet?</p>
             <Button size="lg" variant="secondary" onClick={() => setMode("register")}><UserPlus /> Register new patient</Button>
           </div>

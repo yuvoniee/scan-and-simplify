@@ -76,13 +76,13 @@ export function DeletePatientButton({
       </Button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-teal-950/40 p-4 sm:items-center" onClick={() => !deleting && close()}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center" onClick={() => !deleting && close()}>
           <div
             role="alertdialog"
             aria-modal="true"
             aria-labelledby={`${uid}-title`}
             aria-describedby={`${uid}-desc`}
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+            className="w-full max-w-md rounded-2xl bg-surface p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start gap-3">
@@ -131,7 +131,7 @@ export function DeletePatientButton({
               <Button variant="ghost" size="lg" onClick={close} disabled={deleting}>Cancel</Button>
               <Button
                 size="lg"
-                className="bg-coral-700 text-white hover:bg-coral-500"
+                className="bg-crit-600 text-white hover:bg-crit-600/90"
                 disabled={typed !== patientId || deleting}
                 onClick={confirmDelete}
               >

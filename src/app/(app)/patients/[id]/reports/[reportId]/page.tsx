@@ -51,7 +51,7 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ i
       <div className="mb-6 space-y-4">
         <UrgencyCard c={c} source={view.source} />
         {!c.thresholds_active && (
-          <p className="rounded-xl border border-line bg-white px-4 py-3 text-sm text-muted">
+          <p className="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-muted">
             No clinician-approved critical or urgent thresholds are configured, so Critical and Urgent classification is
             inactive. Results are compared only with the ranges printed on the report.
           </p>

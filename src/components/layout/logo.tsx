@@ -6,7 +6,7 @@ export function Logo({ light = false, className }: { light?: boolean; className?
     <div className={cn("flex items-center gap-2.5", className)}>
       <div
         className={cn(
-          "flex size-9 items-center justify-center rounded-xl",
+          "brand flex size-9 items-center justify-center rounded-xl",
           light ? "bg-amber-500 text-teal-950" : "bg-teal-900 text-amber-500"
         )}
       >

@@ -61,7 +61,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             aria-current={filter === f ? "page" : undefined}
             className={cn(
               "inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border px-4 text-sm font-medium",
-              filter === f ? "border-teal-900 bg-teal-900 text-ivory" : "border-line bg-white text-teal-900 hover:bg-sage-50"
+              filter === f ? "border-teal-900 bg-teal-900 text-ivory" : "border-line bg-surface text-teal-900 hover:bg-sage-50"
             )}
           >
             {FILTER_LABEL[f]} <span className="tabular-nums opacity-70">{countFor(f)}</span>

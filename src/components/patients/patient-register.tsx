@@ -45,7 +45,7 @@ export function PatientRegister({ patients }: { patients: PatientSummary[] }) {
           placeholder="Search by name, phone number or Patient ID"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="h-14 w-full rounded-2xl border border-line bg-white pl-12 pr-4 text-base shadow-card focus:border-teal-700 focus:outline-none focus:ring-4 focus:ring-teal-100"
+          className="h-14 w-full rounded-2xl border border-line bg-surface pl-12 pr-4 text-base shadow-card focus:border-teal-700 focus:outline-none focus:ring-4 focus:ring-teal-100"
         />
       </div>
       <p className="mb-3 text-sm text-muted" aria-live="polite">

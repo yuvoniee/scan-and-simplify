@@ -21,7 +21,7 @@ export function StatCard({
   tone?: keyof typeof tones;
 }) {
   return (
-    <div className="rounded-2xl border border-line bg-white p-5 shadow-card">
+    <div className="rounded-2xl border border-line bg-surface p-5 shadow-card">
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-muted">{label}</p>
         <span className={cn("flex size-9 items-center justify-center rounded-xl", tones[tone])}>

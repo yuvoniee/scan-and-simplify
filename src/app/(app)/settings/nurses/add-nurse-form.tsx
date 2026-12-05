@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { addNurse, type AddNurseState } from "./actions";
 
-const selectCls = "h-12 w-full rounded-xl border border-line bg-white px-4 text-[15px] text-ink focus:border-teal-700 focus:outline-none focus:ring-4 focus:ring-teal-100";
+const selectCls = "h-12 w-full rounded-xl border border-line bg-surface px-4 text-[15px] text-ink focus:border-teal-700 focus:outline-none focus:ring-4 focus:ring-teal-100";
 
 export function AddNurseForm() {
   const [state, action, pending] = useActionState<AddNurseState, FormData>(addNurse, { error: null });
@@ -44,7 +44,7 @@ export function AddNurseForm() {
       {state.notice && (
         <div role="status" className="space-y-2 rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-800">
           <p>{state.notice}</p>
-          {state.tempPassword && <p className="select-all rounded-md bg-white px-3 py-2 font-mono text-base tracking-wide text-ink">{state.tempPassword}</p>}
+          {state.tempPassword && <p className="select-all rounded-md bg-surface px-3 py-2 font-mono text-base tracking-wide text-ink">{state.tempPassword}</p>}
         </div>
       )}
       <Button type="submit" size="lg" disabled={pending}>

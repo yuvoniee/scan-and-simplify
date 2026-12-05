@@ -23,7 +23,7 @@ export function ShareWhatsApp({ approved, defaultLanguage }: { approved: ReportS
   }
   return (
     <>
-      <Button variant="outline" className="border-[#1F6B3F]/40 text-[#1F6B3F] hover:bg-[#E6F2EA]" onClick={() => setOpen(true)}>
+      <Button variant="outline" className="border-ok-600/40 text-ok-700 hover:bg-ok-50" onClick={() => setOpen(true)}>
         <MessageCircle /> Share via WhatsApp
       </Button>
       {open && <ShareDialog summary={approved} defaultLanguage={defaultLanguage} onClose={() => setOpen(false)} />}
@@ -108,18 +108,18 @@ function ShareDialog({ summary, defaultLanguage, onClose }: { summary: ReportSum
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-teal-950/40 p-4 sm:items-center" onClick={() => !sending && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center" onClick={() => !sending && onClose()}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${uid}-title`}
-        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-surface p-6 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id={`${uid}-title`} className="flex items-center gap-2 text-lg font-semibold text-teal-900">
-              <MessageCircle className="size-5 text-[#1F6B3F]" /> Share via WhatsApp
+              <MessageCircle className="size-5 text-ok-700" /> Share via WhatsApp
             </h2>
             <p className="mt-0.5 text-sm text-muted">Nurse-approved summary · revision {summary.revision}. WhatsApp opens with the message filled in — you press Send.</p>
           </div>
@@ -143,7 +143,7 @@ function ShareDialog({ summary, defaultLanguage, onClose }: { summary: ReportSum
             <div role="radiogroup" aria-label="Message language" className="flex flex-wrap gap-2">
               {LANGUAGES.map((l) => (
                 <button key={l} type="button" role="radio" aria-checked={language === l} onClick={() => setLanguage(l)} disabled={sending}
-                  className={cn("h-10 rounded-xl border px-3 text-sm font-medium", language === l ? "border-teal-900 bg-teal-900 text-ivory" : "border-line bg-white text-teal-900 hover:bg-sage-50")}>
+                  className={cn("h-10 rounded-xl border px-3 text-sm font-medium", language === l ? "border-teal-900 bg-teal-900 text-ivory" : "border-line bg-surface text-teal-900 hover:bg-sage-50")}>
                   {LANGUAGE_NAME[l]}
                 </button>
               ))}
@@ -187,7 +187,7 @@ function ShareDialog({ summary, defaultLanguage, onClose }: { summary: ReportSum
                   </div>
                 </div>
               ) : (
-                <pre lang={language} className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-xl border border-line bg-[#F3F7F2] p-4 font-sans text-sm leading-relaxed text-ink">{preview?.message}</pre>
+                <pre lang={language} className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-xl border border-line bg-ok-25 p-4 font-sans text-sm leading-relaxed text-ink">{preview?.message}</pre>
               )}
               {preview?.machine_translated && (
                 <p className="mt-2 text-xs font-medium text-amber-700">Machine-translated from the approved English summary. Please review before sharing.</p>
@@ -215,7 +215,7 @@ function ShareDialog({ summary, defaultLanguage, onClose }: { summary: ReportSum
 
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button variant="ghost" size="lg" onClick={onClose} disabled={sending}>Cancel</Button>
-              <Button size="lg" className="bg-[#1F6B3F] text-white hover:bg-[#185632]" disabled={!canOpen} onClick={openWhatsApp}>
+              <Button size="lg" className="bg-ok-600 text-white hover:bg-ok-650" disabled={!canOpen} onClick={openWhatsApp}>
                 {sending ? <Loader2 className="animate-spin" /> : <MessageCircle />} Open WhatsApp
               </Button>
             </div>

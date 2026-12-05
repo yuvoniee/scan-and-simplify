@@ -15,9 +15,9 @@ export function RangeIndicator({ check, uncertain }: { check: RangeCheck; uncert
     <span
       className={cn(
         "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset",
-        tone === "green" && "bg-[#E6F2EA] text-[#1F6B3F] ring-[#1F6B3F]/20",
-        tone === "yellow" && "bg-[#FDF3D7] text-[#7A5600] ring-[#C99A1E]/40",
-        tone === "grey" && "bg-[#EEF0EE] text-[#55605D] ring-[#55605D]/15"
+        tone === "green" && "bg-ok-50 text-ok-700 ring-ok-600/20",
+        tone === "yellow" && "bg-out-50 text-out-700 ring-out-600/40",
+        tone === "grey" && "bg-neu-50 text-neu-600 ring-neu-600/15"
       )}
     >
       <Icon className="size-3.5" aria-hidden />

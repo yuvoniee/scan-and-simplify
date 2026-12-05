@@ -1,7 +1,7 @@
 "use server";
 
 import { randomBytes } from "node:crypto";
-import { headers } from "next/headers";
+import { appUrl } from "@/lib/app-url";
 import { revalidatePath } from "next/cache";
 import { getNurseState, type Nurse } from "@/lib/auth";
 import { db } from "@/lib/db/client";
@@ -52,8 +52,7 @@ export async function addNurse(_prev: AddNurseState, form: FormData): Promise<Ad
     if (error || !data.user) return { error: `Could not create the account: ${error?.message ?? "unknown error"}` };
     userId = data.user.id;
   } else {
-    const h = await headers();
-    const origin = process.env.APP_URL ?? `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+    const origin = await appUrl();
     const { data, error } = await supabase.auth.admin.inviteUserByEmail(email, { redirectTo: `${origin}/auth/callback?next=/set-password` });
     if (error || !data.user) {
       return { error: `The invite email could not be sent (${error?.message ?? "unknown error"}). Set up email (SMTP) in Supabase, or choose "Temporary password".` };

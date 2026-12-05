@@ -5,11 +5,11 @@ import { cn, formatDate, formatTime } from "@/lib/utils";
 
 /** Colour + icon + text for every severity — never colour alone. */
 export const SEVERITY_STYLE: Record<Severity, { icon: LucideIcon; chip: string; card: string; dot: string }> = {
-  red: { icon: AlertOctagon, chip: "bg-[#FDECEC] text-[#9B1C1C] ring-[#B42318]/40", card: "border-[#B42318]/50 bg-[#FDECEC] text-[#7A1515]", dot: "bg-[#B42318]" },
-  orange: { icon: AlertTriangle, chip: "bg-[#FFF0E3] text-[#9A3412] ring-[#C2410C]/40", card: "border-[#C2410C]/50 bg-[#FFF0E3] text-[#7C2D12]", dot: "bg-[#C2410C]" },
-  yellow: { icon: CircleHelp, chip: "bg-[#FDF3D7] text-[#7A5600] ring-[#C99A1E]/40", card: "border-[#C99A1E]/50 bg-[#FDF6E1] text-[#6B4C00]", dot: "bg-[#C99A1E]" },
-  green: { icon: CheckCircle2, chip: "bg-[#E6F2EA] text-[#1F6B3F] ring-[#1F6B3F]/25", card: "border-[#1F6B3F]/30 bg-[#EEF6F0] text-[#1A5634]", dot: "bg-[#1F6B3F]" },
-  grey: { icon: CircleDashed, chip: "bg-[#EEF0EE] text-[#55605D] ring-[#55605D]/20", card: "border-line bg-[#F3F4F2] text-[#3F4846]", dot: "bg-[#8A9491]" },
+  red: { icon: AlertOctagon, chip: "bg-crit-50 text-crit-700 ring-crit-600/40", card: "border-crit-600/50 bg-crit-50 text-crit-800", dot: "bg-crit-600" },
+  orange: { icon: AlertTriangle, chip: "bg-urg-50 text-urg-700 ring-urg-600/40", card: "border-urg-600/50 bg-urg-50 text-urg-800", dot: "bg-urg-600" },
+  yellow: { icon: CircleHelp, chip: "bg-out-50 text-out-700 ring-out-600/40", card: "border-out-600/50 bg-out-25 text-out-800", dot: "bg-out-600" },
+  green: { icon: CheckCircle2, chip: "bg-ok-50 text-ok-700 ring-ok-600/25", card: "border-ok-600/30 bg-ok-25 text-ok-700", dot: "bg-ok-600" },
+  grey: { icon: CircleDashed, chip: "bg-neu-50 text-neu-600 ring-neu-600/20", card: "border-line bg-neu-25 text-neu-700", dot: "bg-neu-500" },
 };
 
 export function SeverityBadge({ severity, label, className }: { severity: Severity; label?: string; className?: string }) {
@@ -41,7 +41,7 @@ export function UrgencyCard({ c, source }: { c: ReportClassification; source: "s
             ))}
           </p>
           {highRisk && (
-            <div className="mt-4 rounded-xl bg-white/70 p-3 text-sm text-ink">
+            <div className="mt-4 rounded-xl bg-surface/70 p-3 text-sm text-ink">
               <p className="flex items-center gap-2 font-semibold"><ShieldAlert className="size-4" /> Escalation</p>
               {escalations.length ? (
                 <ul className="mt-1 list-disc pl-5">{escalations.map((e) => <li key={e}>{e}</li>)}</ul>
@@ -64,7 +64,7 @@ export function UrgencyCard({ c, source }: { c: ReportClassification; source: "s
 export function VerificationWarnings({ c }: { c: ReportClassification }) {
   if (c.verification.complete) return null;
   return (
-    <div role="note" className="flex items-start gap-3 rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink">
+    <div role="note" className="flex items-start gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink">
       <CircleDashed className="mt-0.5 size-4 shrink-0 text-muted" />
       <div>
         <p className="font-semibold">Verification / context incomplete</p>
@@ -88,7 +88,7 @@ export function ClassifiedResultsTable({ results }: { results: ResultClassificat
         </thead>
         <tbody className="divide-y divide-line">
           {results.map((r, i) => (
-            <tr key={i} className={r.severity === "red" ? "bg-[#FFF7F7]" : r.severity === "orange" ? "bg-[#FFFAF5]" : undefined}>
+            <tr key={i} className={r.severity === "red" ? "bg-crit-25" : r.severity === "orange" ? "bg-urg-25" : undefined}>
               <td className="px-3 py-2.5 font-medium text-teal-900">{r.test_name ?? "—"}</td>
               <td className="px-3 py-2.5 tabular-nums">{r.result ?? "—"}</td>
               <td className="px-3 py-2.5 text-muted">{r.unit ?? "—"}</td>

@@ -1,7 +1,7 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { appUrl } from "@/lib/app-url";
 import { db } from "@/lib/db/client";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -65,11 +65,12 @@ export async function signOut() {
 export async function requestPasswordReset(_prev: LoginState, form: FormData): Promise<LoginState> {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   if (!email.includes("@")) return { error: "Enter a valid email address." };
-  const h = await headers();
-  const origin = process.env.APP_URL ?? `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
-  await (await supabaseServer()).auth
-    .resetPasswordForEmail(email, { redirectTo: `${origin}/auth/callback?next=/set-password` })
-    .catch(() => {});
+  try {
+    const origin = await appUrl();
+    await (await supabaseServer()).auth.resetPasswordForEmail(email, { redirectTo: `${origin}/auth/callback?next=/set-password` });
+  } catch (e) {
+    console.error("[auth] reset email failed", e instanceof Error ? e.message : "");
+  }
   return { error: null, notice: "If that email has an account, a reset link is on its way. Check your inbox." };
 }
 

@@ -72,7 +72,7 @@ export function TranslatedSummary({ summary, language }: { summary: ReportSummar
       )}
 
       {(content || error) && (
-        <div className="rounded-2xl border border-dashed border-amber-500/50 bg-[#FFFDF7] p-5">
+        <div className="rounded-2xl border border-dashed border-amber-500/50 bg-paper p-5">
           {content ? (
             <SummaryPreview language={language} content={content} facts={summary.facts} />
           ) : (

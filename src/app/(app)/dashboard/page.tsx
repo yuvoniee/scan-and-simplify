@@ -17,6 +17,12 @@ import { formatDate, formatTime } from "@/lib/utils";
 export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
 
+/** Greeting by the clinic's local time (servers run on UTC). */
+function greeting(now = new Date()) {
+  const hour = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hourCycle: "h23", timeZone: process.env.APP_TIMEZONE || "Asia/Kolkata" }).format(now));
+  return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+}
+
 export default async function DashboardPage() {
   const nurse = await requireNurse();
   const store = await getStore();
@@ -26,18 +32,18 @@ export default async function DashboardPage() {
   const recent = [...reports].sort((a, b) => b.uploaded_at.localeCompare(a.uploaded_at)).slice(0, 6);
   const recentPatients = [...patients].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 5);
   const byId = new Map(patients.map((p) => [p.patient_id, p]));
-  const firstName = nurse.fullName.split(" ")[0];
+  const firstName = nurse.fullName.replace(/\(.*?\)/g, "").trim().split(/\s+/)[0];
   const views = reports.map((r) => viewReport(r, byId.get(r.patient_id), rules));
   const thresholdsActive = rules.some((r) => isRuleInForce(r, new Date().toISOString().slice(0, 10)));
 
   return (
     <>
       <DemoBanner />
-      <section className="relative mb-8 overflow-hidden rounded-2xl bg-teal-900 p-6 text-ivory sm:p-8">
+      <section className="brand relative mb-8 overflow-hidden rounded-2xl bg-teal-900 p-6 text-ivory sm:p-8">
         <div className="relative z-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-amber-500">{nurse.phcName}</p>
-            <h1 className="mt-2 font-display text-3xl sm:text-4xl">Vanakkam, {firstName}</h1>
+            <h1 className="mt-2 font-display text-3xl sm:text-4xl">{greeting()}, {firstName}</h1>
             <p className="mt-2 max-w-md text-teal-100/80">
               {reportsToday > 0 ? `${reportsToday} verified ${reportsToday === 1 ? "report" : "reports"} saved today.` : "No reports saved yet today."}
             </p>

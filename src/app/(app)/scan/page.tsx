@@ -165,7 +165,7 @@ export default function ScanPage() {
       {step === 4 && <DemoBanner />}
 
       {health && (!health.reachable || !health.modelInstalled) && step < 3 && (
-        <div role="status" className="mb-6 flex items-start gap-3 rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink">
+        <div role="status" className="mb-6 flex items-start gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink">
           <Cpu className="mt-0.5 size-4 shrink-0 text-muted" />
           <p>
             {!health.reachable
@@ -236,7 +236,7 @@ export default function ScanPage() {
                   <FileSummary file={file} onRemove={reset} onReplace={selectFile} disabled={busy} />
                   <div className="relative">
                     <DocumentPreview file={file} url={url} className="max-h-[460px]" />
-                    {busy && <div className="absolute inset-0 rounded-xl bg-white/60 backdrop-blur-[1px]" aria-hidden />}
+                    {busy && <div className="absolute inset-0 rounded-xl bg-surface/60 backdrop-blur-[1px]" aria-hidden />}
                   </div>
 
                   {isPdf ? (

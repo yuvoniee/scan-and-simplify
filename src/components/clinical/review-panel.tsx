@@ -45,7 +45,7 @@ export function ReviewPanel({
   }
 
   return (
-    <Card className={highRisk && !reviewed ? "border-2 border-[#C2410C]/50" : undefined}>
+    <Card className={highRisk && !reviewed ? "border-2 border-urg-600/50" : undefined}>
       <CardHeader>
         <div>
           <CardTitle>Nurse review</CardTitle>
@@ -65,7 +65,7 @@ export function ReviewPanel({
           </ul>
         )}
         {highRisk && !reviewed && (
-          <p className="rounded-xl bg-[#FFF0E3] px-4 py-3 text-sm font-medium text-[#7C2D12]">
+          <p className="rounded-xl bg-urg-50 px-4 py-3 text-sm font-medium text-urg-800">
             This report has {severity === "red" ? "CRITICAL" : "URGENT"} results that have not been reviewed yet.
           </p>
         )}

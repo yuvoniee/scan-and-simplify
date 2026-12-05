@@ -26,7 +26,7 @@ export function PatientIdentity({
   return (
     <div
       className={cn(
-        "flex items-start gap-3 rounded-xl border bg-white p-4 text-left transition-colors",
+        "flex items-start gap-3 rounded-xl border bg-surface p-4 text-left transition-colors",
         selected ? "border-teal-900 ring-2 ring-teal-900" : "border-line",
         className
       )}

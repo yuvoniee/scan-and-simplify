@@ -51,7 +51,7 @@ function FieldInput({
         placeholder="—"
         onChange={(e) => onChange(e.target.value.trim() ? e.target.value : null)}
         className={cn(
-          "h-11 w-full rounded-lg border bg-white px-3 text-[15px] text-ink focus:border-teal-700 focus:outline-none focus:ring-4 focus:ring-teal-100",
+          "h-11 w-full rounded-lg border bg-surface px-3 text-[15px] text-ink focus:border-teal-700 focus:outline-none focus:ring-4 focus:ring-teal-100",
           missing ? "border-dashed border-line bg-sage-50" : "border-line"
         )}
       />
@@ -95,7 +95,7 @@ export function VerificationForm({
         placeholder="—"
         onChange={(e) => updateRow(row.key, { [field]: e.target.value.trim() ? e.target.value : null })}
         className={cn(
-          "h-10 w-full min-w-0 rounded-lg border border-transparent bg-transparent px-2 text-[15px] text-ink hover:border-line focus:border-teal-700 focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-100",
+          "h-10 w-full min-w-0 rounded-lg border border-transparent bg-transparent px-2 text-[15px] text-ink hover:border-line focus:border-teal-700 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-teal-100",
           !row[field] && "border-dashed border-line",
           cls
         )}
@@ -157,7 +157,7 @@ export function VerificationForm({
                 {rows.map((row) => {
                   const uncertain = row.confidence === "uncertain";
                   return (
-                    <li key={row.key} className={cn("px-3 py-3", uncertain && "bg-[#FAF8F1]")}>
+                    <li key={row.key} className={cn("px-3 py-3", uncertain && "bg-paper")}>
                       <div className="grid grid-cols-2 gap-2 lg:grid-cols-[1.6fr_0.9fr_0.8fr_1.2fr_auto] lg:items-center">
                         <div className="col-span-2 lg:col-span-1">{cell(row, "test_name", "Test name", "font-medium text-teal-900")}</div>
                         <div><span className="px-2 text-[11px] text-muted lg:hidden">Result</span>{cell(row, "result", "Result", "tabular-nums")}</div>

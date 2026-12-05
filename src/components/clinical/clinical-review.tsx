@@ -44,7 +44,7 @@ export function ClinicalReview({
               <Link
                 key={t.key}
                 href={t.href}
-                className={cn("rounded-xl border p-4 transition-colors hover:shadow-card", t.severity && t.value > 0 ? SEVERITY_STYLE[t.severity].card : "border-line bg-white")}
+                className={cn("rounded-xl border p-4 transition-colors hover:shadow-card", t.severity && t.value > 0 ? SEVERITY_STYLE[t.severity].card : "border-line bg-surface")}
               >
                 <p className="flex items-center gap-1.5 text-sm font-medium"><Icon className="size-4" aria-hidden /> {t.label}</p>
                 <p className="mt-2 font-display text-3xl tabular-nums">{t.value}</p>

@@ -19,6 +19,36 @@
   --color-ink: #1C2826;
   --color-muted: #5C6B68;
   --color-line: #E3E6DF;
+  --color-surface: #FFFFFF;
+  --color-paper: #FFFDF7;
+
+  /* Result / urgency colours (25–50 backgrounds, 500–650 solids, 700–800 text) */
+  --color-crit-25: #FFF7F7;
+  --color-crit-50: #FDECEC;
+  --color-crit-600: #B42318;
+  --color-crit-700: #9B1C1C;
+  --color-crit-800: #7A1515;
+  --color-urg-25: #FFFAF5;
+  --color-urg-50: #FFF0E3;
+  --color-urg-600: #C2410C;
+  --color-urg-700: #9A3412;
+  --color-urg-800: #7C2D12;
+  --color-out-25: #FDF6E1;
+  --color-out-50: #FDF3D7;
+  --color-out-500: #CC9A4A;
+  --color-out-600: #C99A1E;
+  --color-out-700: #7A5600;
+  --color-out-800: #6B4C00;
+  --color-ok-25: #EEF6F0;
+  --color-ok-50: #E6F2EA;
+  --color-ok-600: #1F6B3F;
+  --color-ok-650: #185632;
+  --color-ok-700: #1A5634;
+  --color-neu-25: #F3F4F2;
+  --color-neu-50: #EEF0EE;
+  --color-neu-500: #8A9491;
+  --color-neu-600: #55605D;
+  --color-neu-700: #3F4846;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-fraunces), Georgia, serif;
@@ -39,5 +69,75 @@
   :focus-visible {
     outline: 2px solid var(--color-teal-700);
     outline-offset: 2px;
+  }
+}
+
+/* ---------------------------------------------------------------- dark theme
+   The whole palette is inverted, so pairs keep working: e.g. a "bg-teal-900 text-ivory"
+   button becomes light teal with dark text. Solids behind white text (600/650) stay dark
+   enough for white. Screen only: printing always uses the light theme. */
+@media screen {
+  html.dark {
+    color-scheme: dark;
+    --color-teal-950: #EAF4F2;
+    --color-teal-900: #CFE6E2;
+    --color-teal-800: #A9D3CC;
+    --color-teal-700: #7FBDB4;
+    --color-teal-100: #1F3B38;
+    --color-sage-50: #18211F;
+    --color-sage-100: #1D2826;
+    --color-sage-200: #2B3A37;
+    --color-ivory: #0F1514;
+    --color-surface: #151D1C;
+    --color-paper: #1B1D16;
+    --color-ink: #E4EBE9;
+    --color-muted: #9DACA8;
+    --color-line: #2A3634;
+    --color-amber-50: #2D2412;
+    --color-amber-500: #C99A4E;
+    --color-amber-700: #EBC77F;
+    --color-coral-50: #301B19;
+    --color-coral-500: #E08A82;
+    --color-coral-700: #F2AAA3;
+
+    --color-crit-25: #241414;
+    --color-crit-50: #3A1B1A;
+    --color-crit-600: #C2362B;
+    --color-crit-700: #F6ABA4;
+    --color-crit-800: #FAC4BF;
+    --color-urg-25: #24180F;
+    --color-urg-50: #3A2312;
+    --color-urg-600: #C2470F;
+    --color-urg-700: #F6B484;
+    --color-urg-800: #F9CBA6;
+    --color-out-25: #231E10;
+    --color-out-50: #372D12;
+    --color-out-500: #A27C3A;
+    --color-out-600: #C99A1E;
+    --color-out-700: #EBCB76;
+    --color-out-800: #F2DA9A;
+    --color-ok-25: #13201A;
+    --color-ok-50: #183022;
+    --color-ok-600: #227445;
+    --color-ok-650: #1C6239;
+    --color-ok-700: #93D6AC;
+    --color-neu-25: #1A2120;
+    --color-neu-50: #232B2A;
+    --color-neu-500: #7E8A87;
+    --color-neu-600: #AEB9B6;
+    --color-neu-700: #CAD3D1;
+
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px -4px rgb(0 0 0 / 0.4);
+  }
+  /* Brand panels (sidebar, welcome card, logo) keep their dark-teal look in both themes. */
+  html.dark .brand {
+    --color-teal-950: #0B2725;
+    --color-teal-900: #143F3C;
+    --color-teal-800: #1B4F4C;
+    --color-teal-700: #25625E;
+    --color-teal-100: #D5E5E2;
+    --color-ivory: #F8F7F2;
+    --color-amber-500: #D7A85C;
+    --color-amber-700: #8A6420;
   }
 }

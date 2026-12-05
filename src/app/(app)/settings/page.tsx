@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Building2, LogOut, ShieldCheck, UserRound, Users } from "lucide-react";
+import { Building2, LogOut, Palette, ShieldCheck, UserRound, Users } from "lucide-react";
+import { ThemeSwitch } from "@/components/theme-switch";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -55,6 +56,15 @@ export default async function SettingsPage() {
               {nurse.role === "clinical_admin" && <Button asChild variant="outline"><Link href="/settings/nurses"><Users /> Nurse accounts</Link></Button>}
             </div>
           </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-3">
+              <Palette className="size-5 text-teal-700" />
+              <div><CardTitle>Appearance</CardTitle><CardDescription>Saved on this device. &quot;System&quot; follows your phone or computer setting.</CardDescription></div>
+            </div>
+          </CardHeader>
+          <CardContent><ThemeSwitch /></CardContent>
         </Card>
       </div>
     </>

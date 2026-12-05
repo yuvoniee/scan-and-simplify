@@ -143,7 +143,7 @@ export function SummaryPanel({
                 aria-checked={viewLang === l}
                 onClick={() => setViewLang(l)}
                 disabled={!!busy || editing}
-                className={cn("inline-flex h-11 items-center gap-2 rounded-xl border px-4 text-sm font-medium", viewLang === l ? "border-teal-900 bg-teal-900 text-ivory" : "border-line bg-white text-teal-900 hover:bg-sage-50")}
+                className={cn("inline-flex h-11 items-center gap-2 rounded-xl border px-4 text-sm font-medium", viewLang === l ? "border-teal-900 bg-teal-900 text-ivory" : "border-line bg-surface text-teal-900 hover:bg-sage-50")}
               >
                 {LANGUAGE_NAME[l]}
                 {has ? <BadgeCheck className="size-4" aria-label="approved summary exists" /> : summaries.some((s) => s.language === l) ? <Sparkles className="size-4" aria-label="draft exists" /> : null}
@@ -241,7 +241,7 @@ export function SummaryPanel({
                     value={shown[k]}
                     maxLength={2500}
                     onChange={(e) => setText({ ...shown, [k]: e.target.value })}
-                    className="w-full rounded-xl border border-line bg-white px-4 py-3 text-[15px] leading-relaxed focus:border-teal-700 focus:outline-none focus:ring-4 focus:ring-teal-100"
+                    className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-[15px] leading-relaxed focus:border-teal-700 focus:outline-none focus:ring-4 focus:ring-teal-100"
                   />
                 </div>
               ))}
@@ -252,7 +252,7 @@ export function SummaryPanel({
               </div>
             </div>
           ) : (
-            <div className={cn("rounded-2xl border p-5", current.status === "approved" ? "border-teal-700/25 bg-white" : "border-dashed border-amber-500/50 bg-[#FFFDF7]")}>
+            <div className={cn("rounded-2xl border p-5", current.status === "approved" ? "border-teal-700/25 bg-surface" : "border-dashed border-amber-500/50 bg-paper")}>
               {current.status === "draft" && <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-amber-700">Draft preview — not approved</p>}
               <SummaryPreview language={language} content={shown} facts={current.facts} />
             </div>

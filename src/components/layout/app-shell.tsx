@@ -19,7 +19,7 @@ export function AppShell({ children, nurse }: { children: React.ReactNode; nurse
   return (
     <div className="min-h-dvh lg:pl-72">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col bg-teal-900 text-ivory lg:flex">
+      <aside className="brand fixed inset-y-0 left-0 z-30 hidden w-72 flex-col bg-teal-900 text-ivory lg:flex">
         <div className="px-6 pb-6 pt-7">
           <Logo light />
         </div>
@@ -80,7 +80,7 @@ export function AppShell({ children, nurse }: { children: React.ReactNode; nurse
       {/* Mobile / tablet bottom navigation */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
         <ul className="mx-auto grid max-w-lg grid-cols-5">
           {navItems.map((item) => {
@@ -97,7 +97,7 @@ export function AppShell({ children, nurse }: { children: React.ReactNode; nurse
                   )}
                 >
                   {isScan ? (
-                    <span className="-mt-6 flex size-12 items-center justify-center rounded-2xl bg-teal-900 text-amber-500 shadow-lg ring-4 ring-ivory">
+                    <span className="brand -mt-6 flex size-12 items-center justify-center rounded-2xl bg-teal-900 text-amber-500 shadow-lg ring-4 ring-surface">
                       <item.icon className="size-5" />
                     </span>
                   ) : (

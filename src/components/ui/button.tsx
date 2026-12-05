@@ -10,9 +10,9 @@ const buttonVariants = cva(
       variant: {
         primary: "bg-teal-900 text-ivory hover:bg-teal-800 shadow-sm",
         secondary: "bg-sage-100 text-teal-900 hover:bg-sage-200",
-        outline: "border border-line bg-white text-teal-900 hover:bg-sage-50",
+        outline: "border border-line bg-surface text-teal-900 hover:bg-sage-50",
         ghost: "text-teal-900 hover:bg-sage-100",
-        accent: "bg-amber-500 text-teal-950 hover:bg-[#cc9a4a]",
+        accent: "brand bg-amber-500 text-teal-950 hover:bg-out-500",
       },
       size: {
         sm: "h-9 px-3 text-sm",

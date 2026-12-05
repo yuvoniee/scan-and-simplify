@@ -30,7 +30,7 @@ export function FileSummary({
   const replaceRef = useRef<HTMLInputElement>(null);
   const isPdf = file.type === "application/pdf";
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-white p-3">
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-3">
       <span className="flex size-10 items-center justify-center rounded-lg bg-sage-100 text-teal-900">
         {isPdf ? <FileText className="size-5" /> : <FileImage className="size-5" />}
       </span>

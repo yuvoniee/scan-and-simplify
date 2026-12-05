@@ -23,7 +23,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
-      <section className="relative hidden flex-col justify-between overflow-hidden bg-teal-900 p-12 text-ivory lg:flex">
+      <section className="brand relative hidden flex-col justify-between overflow-hidden bg-teal-900 p-12 text-ivory lg:flex">
         <Logo light />
         <div className="max-w-md">
           <h1 className="font-display text-5xl leading-[1.1]">Paper reports in. Clear records out.</h1>
