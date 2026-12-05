@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-label="Scan &amp; Simplify — paper lab reports in, clear nurse-verified records out">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#143F3C"/>
+      <stop offset="1" stop-color="#0B2725"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F8F7F2"/>
+      <stop offset="1" stop-color="#E8F0E9"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="420" rx="28" fill="url(#bg)"/>
+  <!-- soft rings, as on the dashboard -->
+  <circle cx="1180" cy="-10" r="230" fill="none" stroke="#1B4F4C" stroke-opacity=".7" stroke-width="56"/>
+  <circle cx="60" cy="470" r="150" fill="none" stroke="#1B4F4C" stroke-opacity=".45" stroke-width="40"/>
+
+  <!-- logo mark -->
+  <g transform="translate(96 92)">
+    <rect width="76" height="76" rx="20" fill="#D7A85C"/>
+    <g fill="none" stroke="#0B2725" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 30v-8a4 4 0 0 1 4-4h8M44 18h8a4 4 0 0 1 4 4v8M56 46v8a4 4 0 0 1-4 4h-8M32 58h-8a4 4 0 0 1-4-4v-8"/>
+      <path d="M38 50s-11-6.5-11-14a6 6 0 0 1 11-3.3A6 6 0 0 1 49 36c0 7.5-11 14-11 14z"/>
+    </g>
+  </g>
+  <text x="96" y="234" font-family="'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif" font-size="68" fill="#F8F7F2">Scan &amp; Simplify</text>
+  <text x="98" y="284" font-family="'Segoe UI',Roboto,'Noto Sans',Helvetica,Arial,sans-serif" font-size="25" fill="#D5E5E2" fill-opacity=".9">Paper lab reports in. Clear, nurse-verified records out.</text>
+
+  <!-- language pills -->
+  <g font-family="'Segoe UI','Noto Sans','Noto Sans Devanagari','Noto Sans Kannada',sans-serif" font-size="18" fill="#D7A85C">
+    <rect x="98" y="314" width="104" height="38" rx="19" fill="#D7A85C" fill-opacity=".12" stroke="#D7A85C" stroke-opacity=".5"/>
+    <text x="150" y="339" text-anchor="middle">English</text>
+    <rect x="214" y="314" width="94" height="38" rx="19" fill="#D7A85C" fill-opacity=".12" stroke="#D7A85C" stroke-opacity=".5"/>
+    <text x="261" y="339" text-anchor="middle">हिन्दी</text>
+    <rect x="320" y="314" width="94" height="38" rx="19" fill="#D7A85C" fill-opacity=".12" stroke="#D7A85C" stroke-opacity=".5"/>
+    <text x="367" y="339" text-anchor="middle">ಕನ್ನಡ</text>
+  </g>
+
+  <!-- illustrated report card -->
+  <g transform="translate(830 70) rotate(4)">
+    <rect width="300" height="290" rx="18" fill="#0B2725" fill-opacity=".35" transform="translate(10 12)"/>
+    <rect width="300" height="290" rx="18" fill="url(#paper)"/>
+    <rect x="26" y="28" width="150" height="14" rx="7" fill="#123C3A"/>
+    <rect x="26" y="52" width="96" height="10" rx="5" fill="#5C6B68" fill-opacity=".45"/>
+    <g font-family="'Segoe UI',Roboto,Arial,sans-serif" font-size="15">
+      <!-- rows -->
+      <rect x="22" y="86" width="256" height="40" rx="10" fill="#FDF3D7"/>
+      <text x="36" y="111" fill="#1C2826">Haemoglobin</text>
+      <text x="170" y="111" fill="#7A5600" font-weight="600">10.4</text>
+      <circle cx="256" cy="106" r="7" fill="#C99A1E"/>
+
+      <rect x="22" y="134" width="256" height="40" rx="10" fill="#E6F2EA"/>
+      <text x="36" y="159" fill="#1C2826">WBC count</text>
+      <text x="170" y="159" fill="#1A5634" font-weight="600">7800</text>
+      <circle cx="256" cy="154" r="7" fill="#1F6B3F"/>
+
+      <rect x="22" y="182" width="256" height="40" rx="10" fill="#E6F2EA"/>
+      <text x="36" y="207" fill="#1C2826">Platelets</text>
+      <text x="170" y="207" fill="#1A5634" font-weight="600">2.5</text>
+      <circle cx="256" cy="202" r="7" fill="#1F6B3F"/>
+    </g>
+    <!-- verified stamp -->
+    <g transform="translate(26 238)">
+      <rect width="150" height="32" rx="16" fill="#123C3A"/>
+      <path d="M18 16l5 5 10-10" fill="none" stroke="#D7A85C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="42" y="21" font-family="'Segoe UI',Roboto,Arial,sans-serif" font-size="13" fill="#F8F7F2">Nurse verified</text>
+    </g>
+  </g>
+  <!-- scan line -->
+  <rect x="800" y="196" width="360" height="4" rx="2" fill="#D7A85C" fill-opacity=".85" transform="rotate(4 980 198)"/>
+</svg>
